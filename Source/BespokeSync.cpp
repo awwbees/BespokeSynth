@@ -26,7 +26,6 @@
 
 bool BespokeSync::sHideFromSave = false;
 BespokeSync* BespokeSync::sTransportDriver = nullptr;
-std::string BespokeSync::sLastUsername;
 
 namespace
 {
@@ -50,7 +49,7 @@ void BespokeSync::CreateUIControls()
    IDrawableModule::CreateUIControls();
 
    BespokeSyncSession* session = BespokeSyncSession::GetOrCreate();
-   mUsername = sLastUsername.empty() ? session->GetUsername() : sLastUsername;
+   mUsername = session->GetUsername();
 
    UIBLOCK0();
    TEXTENTRY(mUsernameEntry, "username", 15, &mUsername);
@@ -130,7 +129,6 @@ void BespokeSync::TextEntryComplete(TextEntry* entry)
    {
       session->SetUsername(mUsername);
       mUsername = session->GetUsername();
-      sLastUsername = mUsername;
    }
    if (entry == mConnectAddressEntry)
       session->Connect(mConnectAddress);
@@ -170,10 +168,15 @@ void BespokeSync::PostLoadState()
 void BespokeSync::GetModuleDimensions(float& width, float& height)
 {
    int peerCount = 1;
+   int addressLines = 1;
    if (BespokeSyncSession* session = BespokeSyncSession::Get())
+   {
       peerCount = std::max(1, (int)session->GetPeers().size());
+      if (!session->GetTailscaleAddress().empty())
+         ++addressLines;
+   }
    width = mWidth;
-   height = kControlsHeight + kLineHeight * (3 + peerCount) + 4;
+   height = kControlsHeight + kLineHeight * (1 + addressLines + peerCount) + 4;
 }
 
 void BespokeSync::DrawModule()
@@ -195,13 +198,16 @@ void BespokeSync::DrawModule()
    ofPushStyle();
 
    std::string address = session->GetLocalAddress() + ":" + ofToString(session->GetPort());
-   std::string publicAddress = session->GetPublicAddress();
    ofSetColor(255, 255, 255);
    DrawTextNormal("your address: " + address, 4, y);
    y += kLineHeight;
-   ofSetColor(170, 170, 170);
-   DrawTextNormal("public: " + (publicAddress.empty() ? std::string("unknown") : publicAddress + ":" + ofToString(session->GetPort())), 4, y);
-   y += kLineHeight;
+   std::string tailscaleAddress = session->GetTailscaleAddress();
+   if (!tailscaleAddress.empty())
+   {
+      ofSetColor(170, 170, 170);
+      DrawTextNormal("tailscale: " + tailscaleAddress + ":" + ofToString(session->GetPort()), 4, y);
+      y += kLineHeight;
+   }
 
    std::string status = session->GetStatus();
    if (session->GetRole() == BespokeSyncSession::Role::Client && session->GetRoundTripMs() > 0)

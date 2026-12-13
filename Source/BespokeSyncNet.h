@@ -33,12 +33,16 @@
 #include <map>
 #include <memory>
 #include <mutex>
+#include <set>
 #include <string>
 #include <thread>
 #include <vector>
 
 namespace BespokeSyncNet
 {
+   //this machine's tailscale IPv4 address, or empty if tailscale isn't connected
+   std::string FindTailscaleAddress();
+
    constexpr int kProtocolVersion = 1;
 
    enum class MsgType : uint8_t

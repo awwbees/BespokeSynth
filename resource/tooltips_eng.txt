@@ -197,7 +197,7 @@ abletonlink~synchronizes transport with software and devices that support ableto
 
 
 
-bespokesync~links bespoke sessions on different computers together. everyone in the session sees the same modules, controls, patch cables and transport, plus each other's cursors. type someone's address into "join" and press enter or "go" to join their session; this replaces your current patch with theirs
+bespokesync~links bespoke sessions on different computers together. everyone in the session sees the same modules, controls, patch cables and transport, plus each other's cursors. type someone's address into "join" and press enter or "go" to join their session; this replaces your current patch with theirs. on the same network, use the address shown as "your address". to connect over the internet, users install tailscale (tailscale.com) and sign in; the host shares their computer with the other person from the tailscale admin console (or invites them to their tailnet), and the joiner uses the "tailscale" address shown in the host's module
 ~username~the name others see next to your cursor
 ~join~address of the person whose session you want to join, like 192.168.1.20 or 192.168.1.20:7878
 ~go~join the session at the address in "join"
