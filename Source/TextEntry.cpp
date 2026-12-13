@@ -25,6 +25,7 @@
 //
 
 #include "TextEntry.h"
+#include "BespokeSyncHooks.h"
 #include "ModularSynth.h"
 #include "SynthGlobals.h"
 #include "IDrawableModule.h"
@@ -563,6 +564,7 @@ void TextEntry::GetRange(float& min, float& max)
 
 void TextEntry::SetValue(float value, double time, bool forceUpdate /*= false*/)
 {
+   BespokeSyncHooks::OnControlSet(this);
    if (mType == kTextEntry_Int)
    {
       *mVarInt = ofClamp(std::round(value), mIntMin, mIntMax);
@@ -603,6 +605,7 @@ std::string TextEntry::GetDisplayValue(float val) const
 
 void TextEntry::AcceptEntry(bool pressedEnter)
 {
+   BespokeSyncHooks::OnControlSet(this);
    if (!pressedEnter && mRequireEnterToAccept)
    {
       CancelEntry();

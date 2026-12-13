@@ -1,4 +1,6 @@
 #include "ModularSynth.h"
+#include "BespokeSyncHooks.h"
+#include "BespokeSyncSession.h"
 #include "FileUtils.h"
 #include "IAudioSource.h"
 #include "OpenFrameworksPort.h"
@@ -495,6 +497,12 @@ void ModularSynth::Poll()
    if (gHoveredUIControl != nullptr && gHoveredUIControl->IsShowing() == false)
       gHoveredUIControl = nullptr;
 
+   if (!mIsLoadingState)
+   {
+      if (BespokeSyncSession* syncSession = BespokeSyncSession::Get())
+         syncSession->Poll();
+   }
+
    ++sFrameCount;
 }
 
@@ -732,6 +740,9 @@ void ModularSynth::Draw()
       ofRect(mClickStartX, mClickStartY, GetMouseX(&mModuleContainer) - mClickStartX, GetMouseY(&mModuleContainer) - mClickStartY);
       ofPopStyle();
    }
+
+   if (BespokeSyncSession* syncSession = BespokeSyncSession::Get())
+      syncSession->DrawRemoteCursors();
 
    const bool kDrawCursorDot = false;
    if (kDrawCursorDot)
@@ -1198,6 +1209,10 @@ IDrawableModule* ModularSynth::GetLastClickedModule() const
 
 void ModularSynth::KeyPressed(int key, bool isRepeat)
 {
+   BespokeSyncHooks::UserInputScope userInputScope;
+   BespokeSyncHooks::MarkModuleDirty(mLastClickedModule);
+   if (auto* focusedControl = dynamic_cast<IUIControl*>(IKeyboardFocusListener::GetActiveKeyboardFocus()))
+      BespokeSyncHooks::MarkModuleDirty(focusedControl->GetModuleParent());
    mLastShiftPressTime = -9999; //reset timer for detecing double-shift press, so it doens't happen while typing
 
    if (!isRepeat)
@@ -1381,6 +1396,7 @@ void ModularSynth::KeyPressed(int key, bool isRepeat)
 
 void ModularSynth::KeyReleased(int key)
 {
+   BespokeSyncHooks::UserInputScope userInputScope;
    key = KeyToLower(key);
 
    //if (key == 'c')
@@ -1652,6 +1668,7 @@ void ModularSynth::MouseMoved(int intX, int intY)
 
 void ModularSynth::MouseDragged(int intX, int intY, int button, const juce::MouseInputSource& source)
 {
+   BespokeSyncHooks::UserInputScope userInputScope;
    float x = GetMouseX(&mModuleContainer);
    float y = GetMouseY(&mModuleContainer);
 
@@ -1762,6 +1779,7 @@ void ModularSynth::MouseDragged(int intX, int intY, int button, const juce::Mous
 
 void ModularSynth::MousePressed(int intX, int intY, int button, const juce::MouseInputSource& source)
 {
+   BespokeSyncHooks::UserInputScope userInputScope;
    bool rightButton = button == 2;
 
    mZoomer.ExitVanityPanningMode();
@@ -2009,6 +2027,7 @@ void ModularSynth::RemoveTouchListener(ITouchListener* listener)
 
 bool ModularSynth::TouchPressed(int touchId, float screenX, float screenY)
 {
+   BespokeSyncHooks::UserInputScope userInputScope;
    TouchReleased(touchId); //in case we missed the release
 
    if (JoystickTouchPressed(touchId, screenX, screenY))
@@ -2075,6 +2094,7 @@ bool ModularSynth::JoystickTouchPressed(int touchId, float screenX, float screen
 
 bool ModularSynth::TouchMoved(int touchId, float screenX, float screenY)
 {
+   BespokeSyncHooks::UserInputScope userInputScope;
    auto it = mClaimedTouches.find(touchId);
    if (it == mClaimedTouches.end())
       return false;
@@ -2108,6 +2128,7 @@ bool ModularSynth::IsCableCoveredBy(PatchCable* cable, IDrawableModule* module)
 
 bool ModularSynth::TouchReleased(int touchId)
 {
+   BespokeSyncHooks::UserInputScope userInputScope;
    auto it = mClaimedTouches.find(touchId);
    if (it == mClaimedTouches.end())
       return false;
@@ -2140,6 +2161,9 @@ void ModularSynth::ToggleQuickSpawn()
 
 void ModularSynth::MouseScrolled(float xScroll, float yScroll, bool isSmoothScroll, bool isInvertedScroll, bool canZoomCanvas)
 {
+   BespokeSyncHooks::UserInputScope userInputScope;
+   if (gHoveredUIControl != nullptr)
+      BespokeSyncHooks::MarkModuleDirty(gHoveredUIControl->GetModuleParent());
    xScroll *= UserPrefs.scroll_multiplier_horizontal.Get();
    yScroll *= UserPrefs.scroll_multiplier_vertical.Get();
 
@@ -2434,6 +2458,11 @@ void ModularSynth::OnModuleDeleted(IDrawableModule* module)
 
 void ModularSynth::MouseReleased(int intX, int intY, int button, const juce::MouseInputSource& source)
 {
+   BespokeSyncHooks::UserInputScope userInputScope;
+   //a quick click can press and release between two polls, so make sure whatever was clicked gets checked for changes
+   BespokeSyncHooks::MarkModuleDirty(mLastClickedModule);
+   if (gHoveredUIControl != nullptr)
+      BespokeSyncHooks::MarkModuleDirty(gHoveredUIControl->GetModuleParent());
    mMousePos.x = intX;
    mMousePos.y = intY;
    mMouseMovedSignificantlySincePressed = source.hasMovedSignificantlySincePressed();
@@ -2490,6 +2519,7 @@ void ModularSynth::MouseReleased(int intX, int intY, int button, const juce::Mou
          float moduleX, moduleY;
          module->GetPosition(moduleX, moduleY);
          module->SampleDropped(x - moduleX, y - moduleY, GetHeldSample());
+         BespokeSyncHooks::OnModuleStateReplaced(module);
       }
       ClearHeldSample();
    }
@@ -2759,6 +2789,7 @@ void ModularSynth::FilesDropped(std::vector<std::string> files, int intX, int in
          x -= moduleX;
          y -= moduleY;
          target->FilesDropped(files, x, y);
+         BespokeSyncHooks::OnModuleStateReplaced(target);
       }
    }
 }
@@ -3701,6 +3732,74 @@ void ModularSynth::LoadState(std::string file)
    LoadState(file == mCurrentSaveTarget.GetPath() ? mCurrentSaveTarget : SaveTarget(file));
 }
 
+juce::MemoryBlock ModularSynth::SaveStateToMemory()
+{
+   juce::MemoryBlock block;
+
+   mAudioThreadMutex.Lock("SaveStateToMemory()");
+   {
+      FileStreamOut out(block, false);
+
+      out << std::string("bskfile");
+      out << kSaveStateRev;
+      int screenshotSize = 0;
+      out << screenshotSize;
+      out << GetLayout().getRawString(true);
+      mModuleContainer.SaveState(out);
+      mUILayerModuleContainer.SaveState(out);
+   }
+   mAudioThreadMutex.Unlock();
+
+   return block;
+}
+
+void ModularSynth::LoadStateFromMemory(const juce::MemoryBlock& block)
+{
+   FileStreamIn in(block);
+   LoadStateFromStream(in);
+}
+
+bool ModularSynth::LoadStateFromStream(FileStreamIn& in)
+{
+   mAudioThreadMutex.Lock("LoadState()");
+   LockRender(true);
+   mAudioPaused = true;
+   mIsLoadingState = true;
+   LockRender(false);
+   mAudioThreadMutex.Unlock();
+
+   unsigned char* screenshotData = nullptr;
+   int screenshotSize = 0;
+   std::string jsonLayoutString;
+
+   LoadStateHeader(in, screenshotData, screenshotSize, jsonLayoutString);
+   delete[] screenshotData;
+
+   bool layoutLoaded = LoadLayoutFromString(jsonLayoutString);
+
+   if (layoutLoaded)
+   {
+      mIsLoadingModule = true;
+      mModuleContainer.LoadState(in);
+      if (ModularSynth::sLastLoadedFileSaveStateRev >= 424)
+         mUILayerModuleContainer.LoadState(in);
+      mIsLoadingModule = false;
+
+      TheTransport->Reset();
+   }
+
+   FileStreamIn::s32BitMode = false;
+
+   mAudioThreadMutex.Lock("LoadState()");
+   LockRender(true);
+   mAudioPaused = false;
+   mIsLoadingState = false;
+   LockRender(false);
+   mAudioThreadMutex.Unlock();
+
+   return layoutLoaded;
+}
+
 void ModularSynth::LoadState(const SaveTarget& target)
 {
    std::string file = target.GetPath();
@@ -3726,33 +3825,7 @@ void ModularSynth::LoadState(const SaveTarget& target)
       return;
    }
 
-   mAudioThreadMutex.Lock("LoadState()");
-   LockRender(true);
-   mAudioPaused = true;
-   mIsLoadingState = true;
-   LockRender(false);
-   mAudioThreadMutex.Unlock();
-
-   unsigned char* screenshotData = nullptr;
-   int screenshotSize = 0;
-   std::string jsonLayoutString;
-
-   LoadStateHeader(in, screenshotData, screenshotSize, jsonLayoutString);
-
-   bool layoutLoaded = LoadLayoutFromString(jsonLayoutString);
-
-   if (layoutLoaded)
-   {
-      mIsLoadingModule = true;
-      mModuleContainer.LoadState(in);
-      if (ModularSynth::sLastLoadedFileSaveStateRev >= 424)
-         mUILayerModuleContainer.LoadState(in);
-      mIsLoadingModule = false;
-
-      TheTransport->Reset();
-   }
-
-   FileStreamIn::s32BitMode = false;
+   bool layoutLoaded = LoadStateFromStream(in);
 
    if (layoutLoaded) //otherwise the previous patch is still here, and saving shouldn't write it over this file
    {
@@ -3762,13 +3835,6 @@ void ModularSynth::LoadState(const SaveTarget& target)
       std::string filename = savePath.getFileName().toStdString();
       mMainComponent->getTopLevelComponent()->setName("bespoke synth - " + filename);
    }
-
-   mAudioThreadMutex.Lock("LoadState()");
-   LockRender(true);
-   mAudioPaused = false;
-   mIsLoadingState = false;
-   LockRender(false);
-   mAudioThreadMutex.Unlock();
 }
 
 //static

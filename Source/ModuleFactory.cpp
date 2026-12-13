@@ -82,6 +82,7 @@
 #include "ControlTactileFeedback.h"
 //#include "Eigenharp.h"
 #include "Beats.h"
+#include "BespokeSync.h"
 #include "Sampler.h"
 #include "SliderSequencer.h"
 #include "MultibandCompressor.h"
@@ -496,6 +497,7 @@ ModuleFactory::ModuleFactory()
    REGISTER(NoteToggle, notetoggle, kModuleCategory_Other);
    REGISTER(NoteTable, notetable, kModuleCategory_Note);
    REGISTER(AbletonLink, abletonlink, kModuleCategory_Other);
+   REGISTER(BespokeSync, bespokesync, kModuleCategory_Other);
    REGISTER(MidiClockIn, clockin, kModuleCategory_Other);
    REGISTER(MidiClockOut, clockout, kModuleCategory_Other);
    REGISTER(VelocityToChance, velocitytochance, kModuleCategory_Note);

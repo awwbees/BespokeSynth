@@ -24,6 +24,7 @@
 //
 
 #include "RadioButton.h"
+#include "BespokeSyncHooks.h"
 #include "IDrawableModule.h"
 #include "SynthGlobals.h"
 #include "FileStream.h"
@@ -362,6 +363,7 @@ float RadioButton::GetValueForMidiCC(float slider) const
 
 void RadioButton::SetValue(float value, double time, bool forceUpdate /*= false*/)
 {
+   BespokeSyncHooks::OnControlSet(this);
    if (mMultiSelect)
       value = *mVar ^ (1 << (int)value);
    SetValueDirect(value, time, forceUpdate);

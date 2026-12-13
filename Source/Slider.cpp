@@ -24,6 +24,7 @@
 //
 
 #include "Slider.h"
+#include "BespokeSyncHooks.h"
 #include "IDrawableModule.h"
 #include "SynthGlobals.h"
 #include "FloatSliderLFOControl.h"
@@ -629,6 +630,7 @@ float FloatSlider::ValToPos(float val, bool ignoreSmooth) const
 
 void FloatSlider::SetValue(float value, double time, bool forceUpdate /*= false*/)
 {
+   BespokeSyncHooks::OnControlSet(this);
    if (TheLFOController && TheLFOController->WantsBinding(this))
    {
       TheLFOController->SetSlider(this);
@@ -1276,6 +1278,7 @@ float IntSlider::GetValueForMidiCC(float slider) const
 
 void IntSlider::SetValue(float value, double time, bool forceUpdate /*= false*/)
 {
+   BespokeSyncHooks::OnControlSet(this);
    int oldVal = *mVar;
    *mVar = (int)round(ofClamp(value, mMin, mMax));
    if (oldVal != *mVar || forceUpdate)

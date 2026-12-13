@@ -24,6 +24,7 @@
 //
 
 #include "ClickButton.h"
+#include "BespokeSyncHooks.h"
 #include "IDrawableModule.h"
 #include "SynthGlobals.h"
 
@@ -214,6 +215,7 @@ void ClickButton::OnClicked(float x, float y, bool right)
 
 void ClickButton::DoClick(double time)
 {
+   BespokeSyncHooks::OnButtonClicked(this);
    mClickTime = time;
    mOwner->ButtonClicked(this, time);
 }

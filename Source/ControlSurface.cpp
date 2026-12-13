@@ -26,6 +26,7 @@
 */
 
 #include "ControlSurface.h"
+#include "BespokeSyncHooks.h"
 #include "SynthGlobals.h"
 #include "OpenFrameworksPort.h"
 #include "ModuleSaveDataPanel.h"
@@ -1711,6 +1712,7 @@ void ControlSurface::Poll()
    ControlInput input;
    while (mQueuedInputs.consume(input))
    {
+      BespokeSyncHooks::UserInputScope userInputScope;
       if (input.index < 128)
          OnNoteInput(input.index, input.value);
       else
@@ -2282,6 +2284,7 @@ void ControlSurface::OnMidiControl(MidiControl& control)
 
 void ControlSurface::HandleInput_InputThread(int rawIndex, int value)
 {
+   BespokeSyncHooks::UserInputScope userInputScope;
    ControlSurfaceDevice* surface = mConnectedSurface;
    if (surface == nullptr)
       return;
