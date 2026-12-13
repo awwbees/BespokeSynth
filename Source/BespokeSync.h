@@ -75,5 +75,4 @@ private:
    bool mDrivesTransport{ false };
 
    static BespokeSync* sTransportDriver;
-   static std::string sLastUsername;
 };

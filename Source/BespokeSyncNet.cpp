@@ -21,7 +21,76 @@
 
 #include "BespokeSyncNet.h"
 
+#if !JUCE_WINDOWS
+#include <ifaddrs.h>
+#include <net/if.h>
+#include <netinet/in.h>
+#endif
+
 using namespace BespokeSyncNet;
+
+namespace
+{
+   //tailscale hands out IPv4 addresses in 100.64.0.0/10. cellular carriers use that same range for
+   //carrier-grade NAT, so the range alone isn't enough to tell a tailscale interface apart
+   bool IsTailscaleIPv4(const juce::IPAddress& address)
+   {
+      return !address.isIPv6 && address.address[0] == 100 && (address.address[1] & 0xC0) == 64;
+   }
+}
+
+std::string BespokeSyncNet::FindTailscaleAddress()
+{
+#if JUCE_WINDOWS
+   //windows doesn't put phones on cellular directly, so the address range is a good enough signal
+   juce::Array<juce::IPAddress> addresses;
+   juce::IPAddress::findAllAddresses(addresses, false);
+   for (const auto& address : addresses)
+   {
+      if (IsTailscaleIPv4(address))
+         return address.toString().toStdString();
+   }
+   return "";
+#else
+   //find the interface that also has tailscale's own IPv6 prefix (fd7a:115c:a1e0::/48), or is named after tailscale (linux's tailscale0)
+   struct ifaddrs* interfaces = nullptr;
+   if (getifaddrs(&interfaces) != 0)
+      return "";
+
+   std::map<std::string, std::string> candidates; //interface name -> IPv4 in the tailscale range
+   std::set<std::string> tailscaleInterfaces;
+   for (struct ifaddrs* entry = interfaces; entry != nullptr; entry = entry->ifa_next)
+   {
+      if (entry->ifa_addr == nullptr || entry->ifa_name == nullptr || (entry->ifa_flags & IFF_UP) == 0)
+         continue;
+      std::string name = entry->ifa_name;
+      if (entry->ifa_addr->sa_family == AF_INET)
+      {
+         auto* addr = reinterpret_cast<struct sockaddr_in*>(entry->ifa_addr);
+         juce::IPAddress address(juce::ByteOrder::swapIfLittleEndian((juce::uint32)addr->sin_addr.s_addr));
+         if (IsTailscaleIPv4(address) && candidates.count(name) == 0)
+            candidates[name] = address.toString().toStdString();
+         if (juce::String(name).containsIgnoreCase("tailscale"))
+            tailscaleInterfaces.insert(name);
+      }
+      else if (entry->ifa_addr->sa_family == AF_INET6)
+      {
+         auto* addr = reinterpret_cast<struct sockaddr_in6*>(entry->ifa_addr);
+         const uint8_t* bytes = addr->sin6_addr.s6_addr;
+         if (bytes[0] == 0xfd && bytes[1] == 0x7a && bytes[2] == 0x11 && bytes[3] == 0x5c && bytes[4] == 0xa1 && bytes[5] == 0xe0)
+            tailscaleInterfaces.insert(name);
+      }
+   }
+   freeifaddrs(interfaces);
+
+   for (const auto& candidate : candidates)
+   {
+      if (tailscaleInterfaces.count(candidate.first) > 0)
+         return candidate.second;
+   }
+   return "";
+#endif
+}
 
 namespace
 {

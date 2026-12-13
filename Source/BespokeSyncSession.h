@@ -87,7 +87,9 @@ public:
    std::string GetStatus() const;
    std::vector<PeerInfo> GetPeers() const;
    std::string GetLocalAddress() const;
-   std::string GetPublicAddress() const;
+   std::string GetTailscaleAddress() const; //empty if tailscale isn't running
+   static std::string LoadSavedUsername();
+   static void SaveUsername(const std::string& name);
    double GetClockOffsetMs() const { return mClockOffsetMs.load(); }
    double GetRoundTripMs() const { return mBestRoundTripMs.load(); }
    double GetTransportErrorMs() const { return mTransportErrorMs.load(); }
@@ -155,7 +157,6 @@ private:
    void RemoveDeadConnections();
    void BroadcastPeerList();
    void SetRole(Role role);
-   void RequestPublicAddress();
 
    //messaging
    void SendToHost(MsgType type, const juce::MemoryBlock& payload);
@@ -230,9 +231,11 @@ private:
    mutable std::mutex mPeerMutex;
    std::vector<PeerInfo> mPeers;
 
-   std::string mPublicAddress;
-   std::thread mPublicAddressThread;
-   mutable std::mutex mPublicAddressMutex;
+   void UpdateInterfaceAddresses() const;
+   mutable std::mutex mInterfaceAddressesMutex;
+   mutable double mInterfaceAddressesTime{ 0 };
+   mutable std::string mLocalAddress;
+   mutable std::string mTailscaleAddress;
 
    //change detection state, main thread only
    std::map<IDrawableModule*, ModuleRecord> mKnownModules;

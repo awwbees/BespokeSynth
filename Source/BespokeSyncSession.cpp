@@ -181,27 +181,63 @@ void BespokeSyncSession::Destroy()
 
 BespokeSyncSession::BespokeSyncSession()
 {
-   mUsername = GetDefaultUsername();
-   RequestPublicAddress();
+   mUsername = LoadSavedUsername();
+   if (mUsername.empty())
+      mUsername = GetDefaultUsername();
    StartListening();
 }
 
 BespokeSyncSession::~BespokeSyncSession()
 {
    Shutdown();
-   if (mPublicAddressThread.joinable())
-      mPublicAddressThread.join();
+}
+
+namespace
+{
+   juce::File GetSavedUsernameFile()
+   {
+      return juce::File(ofToDataPath("internal/bespokesync_username.txt"));
+   }
+}
+
+//static
+std::string BespokeSyncSession::LoadSavedUsername()
+{
+   juce::File file = GetSavedUsernameFile();
+   if (!file.existsAsFile())
+      return "";
+   return file.loadFileAsString().trim().substring(0, 64).toStdString();
+}
+
+//static
+void BespokeSyncSession::SaveUsername(const std::string& name)
+{
+   juce::File file = GetSavedUsernameFile();
+   if (name.empty())
+   {
+      file.deleteFile();
+      return;
+   }
+   file.getParentDirectory().createDirectory();
+   file.replaceWithText(name);
 }
 
 //static
 std::string BespokeSyncSession::GetDefaultUsername()
 {
+#if BESPOKE_IOS
+   //iOS reports "mobile" as the user and "localhost" as the host name, and apps can only read the
+   //user-assigned device name with a special entitlement. use the device type ("iPhone17,1" -> "iPhone")
+   std::string device = juce::SystemStats::getDeviceDescription().upToFirstOccurrenceOf(",", false, false).trimCharactersAtEnd("0123456789").toStdString();
+   if (!device.empty())
+      return device;
+#endif
    std::string name = juce::SystemStats::getLogonName().trim().toStdString();
    if (name.empty())
       name = juce::SystemStats::getFullUserName().trim().toStdString();
    if (name.empty() || name == "root" || name == "mobile")
       name = juce::SystemStats::getComputerName().trim().toStdString();
-   if (name.empty())
+   if (name.empty() || name == "localhost")
       name = juce::IPAddress::getLocalAddress().toString().toStdString();
    return name;
 }
@@ -231,6 +267,7 @@ bool BespokeSyncSession::IsBespokeSyncModule(IDrawableModule* module)
 void BespokeSyncSession::SetUsername(const std::string& name)
 {
    std::string trimmed = juce::String(name).trim().toStdString();
+   SaveUsername(trimmed); //an empty name goes back to the default from then on
    if (trimmed.empty())
       trimmed = GetDefaultUsername();
    if (trimmed == mUsername)
@@ -379,40 +416,38 @@ std::vector<BespokeSyncSession::PeerInfo> BespokeSyncSession::GetPeers() const
    return mPeers;
 }
 
-std::string BespokeSyncSession::GetLocalAddress() const
+void BespokeSyncSession::UpdateInterfaceAddresses() const
 {
+   double now = juce::Time::getMillisecondCounterHiRes();
+   if (mInterfaceAddressesTime > 0 && now - mInterfaceAddressesTime < 2000)
+      return;
+   mInterfaceAddressesTime = now;
+
+   mTailscaleAddress = BespokeSyncNet::FindTailscaleAddress();
+   mLocalAddress = "127.0.0.1";
    juce::Array<juce::IPAddress> addresses;
    juce::IPAddress::findAllAddresses(addresses, false);
    for (const auto& address : addresses)
    {
-      if (address != juce::IPAddress::local() && !address.isNull())
-         return address.toString().toStdString();
+      if (address == juce::IPAddress::local() || address.isNull() || address.toString().toStdString() == mTailscaleAddress)
+         continue;
+      mLocalAddress = address.toString().toStdString();
+      break;
    }
-   return "127.0.0.1";
 }
 
-std::string BespokeSyncSession::GetPublicAddress() const
+std::string BespokeSyncSession::GetLocalAddress() const
 {
-   std::lock_guard<std::mutex> lock(mPublicAddressMutex);
-   return mPublicAddress;
+   std::lock_guard<std::mutex> lock(mInterfaceAddressesMutex);
+   UpdateInterfaceAddresses();
+   return mLocalAddress;
 }
 
-void BespokeSyncSession::RequestPublicAddress()
+std::string BespokeSyncSession::GetTailscaleAddress() const
 {
-   mPublicAddressThread = std::thread([this]
-                                      {
-                                         juce::URL url("https://api.ipify.org");
-                                         auto stream = url.createInputStream(juce::URL::InputStreamOptions(juce::URL::ParameterHandling::inAddress).withConnectionTimeoutMs(5000));
-                                         if (stream == nullptr)
-                                            return;
-                                         juce::String result = stream->readEntireStreamAsString().trim();
-                                         juce::IPAddress parsed(result);
-                                         if (result.isNotEmpty() && !parsed.isNull() && result.length() < 64)
-                                         {
-                                            std::lock_guard<std::mutex> lock(mPublicAddressMutex);
-                                            mPublicAddress = result.toStdString();
-                                         }
-                                      });
+   std::lock_guard<std::mutex> lock(mInterfaceAddressesMutex);
+   UpdateInterfaceAddresses();
+   return mTailscaleAddress;
 }
 
 //////////////////////////////////////////////////////////////////////////
