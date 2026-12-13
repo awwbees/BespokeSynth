@@ -218,6 +218,13 @@ target_sources(BespokeSynth PRIVATE
     BeatBloks.h
     Beats.cpp
     Beats.h
+    BespokeSync.cpp
+    BespokeSync.h
+    BespokeSyncHooks.h
+    BespokeSyncNet.cpp
+    BespokeSyncNet.h
+    BespokeSyncSession.cpp
+    BespokeSyncSession.h
     BiquadFilter.cpp
     BiquadFilter.h
     BiquadFilterEffect.cpp

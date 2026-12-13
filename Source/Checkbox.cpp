@@ -24,6 +24,7 @@
 //
 
 #include "Checkbox.h"
+#include "BespokeSyncHooks.h"
 #include "IDrawableModule.h"
 #include "SynthGlobals.h"
 #include "FileStream.h"
@@ -174,6 +175,7 @@ float Checkbox::GetValueForMidiCC(float slider) const
 
 void Checkbox::SetValue(float value, double time, bool forceUpdate /*= false*/)
 {
+   BespokeSyncHooks::OnControlSet(this);
    bool on = value > 0.5f;
    if (*mVar != on || forceUpdate)
    {

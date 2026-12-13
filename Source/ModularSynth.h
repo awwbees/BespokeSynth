@@ -322,6 +322,8 @@ public:
    void SaveLayoutAsPopup();
    void SaveOutput();
    void LoadState(std::string file);
+   juce::MemoryBlock SaveStateToMemory();
+   void LoadStateFromMemory(const juce::MemoryBlock& block);
    void LoadState(const SaveTarget& target);
    static void LoadStateHeader(FileStreamIn& in, unsigned char*& screenshotData, int& screenshotSize, std::string& jsonLayoutString);
    void SetStartupSaveStateFile(std::string bskPath);
@@ -368,6 +370,7 @@ private:
    ofVec2f ScreenToModuleLocal(IDrawableModule* module, float screenX, float screenY);
    void UpdateUserPrefsLayout();
    void LoadStatePopupImp();
+   bool LoadStateFromStream(FileStreamIn& in);
    std::vector<IDrawableModule*> DuplicateModules(const std::vector<IDrawableModule*>& modules);
    void DeleteAllModules();
    void TriggerClapboard();

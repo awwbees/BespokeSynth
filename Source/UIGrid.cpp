@@ -24,6 +24,7 @@
 //
 
 #include "UIGrid.h"
+#include "BespokeSyncHooks.h"
 #include "SynthGlobals.h"
 #include "FileStream.h"
 #include "IDrawableModule.h"
@@ -572,6 +573,7 @@ float UIGrid::GetValueForMidiCC(float slider) const
 
 void UIGrid::SetValue(float value, double time, bool forceUpdate)
 {
+   BespokeSyncHooks::OnControlSet(this);
    if (mValueSetTargetCol >= 0 && mValueSetTargetRow < mCols && mValueSetTargetRow >= 0 && mValueSetTargetRow < mRows)
    {
       float currentValue = GetVal(mValueSetTargetCol, mValueSetTargetRow);

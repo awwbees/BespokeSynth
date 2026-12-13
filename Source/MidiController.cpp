@@ -24,6 +24,7 @@
 //
 
 #include "MidiController.h"
+#include "BespokeSyncHooks.h"
 #include "IUIControl.h"
 #include "SynthGlobals.h"
 #include "ofxJSONElement.h"
@@ -396,6 +397,9 @@ void MidiController::OnMidiNote(MidiNote& note)
    if (!mEnabled || (mChannelFilter != ChannelFilter::kAny && note.mChannel != (int)mChannelFilter))
       return;
 
+   //notes from this machine's hardware get played on every peer's copy of this module too
+   BespokeSyncHooks::OnMidiNote(this, note);
+
    if (mUseChannelAsVoice && note.mVelocity > 0)
    {
       int voiceIdx = note.mChannel - 1;
@@ -515,6 +519,7 @@ void MidiController::OnMidi(const MidiMessage& message)
 
 void MidiController::MidiReceived(MidiMessageType messageType, int control, float value, int rawValue, int channel)
 {
+   BespokeSyncHooks::UserInputScope userInputScope;
    assert(mEnabled);
 
    mLastActivityBound = false;

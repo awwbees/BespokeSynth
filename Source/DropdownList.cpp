@@ -24,6 +24,7 @@
 //
 
 #include "DropdownList.h"
+#include "BespokeSyncHooks.h"
 #include "SynthGlobals.h"
 #include "FileStream.h"
 #include "ModularSynth.h"
@@ -575,6 +576,7 @@ void DropdownList::SetIndex(int i, double time, bool forceUpdate)
 
 void DropdownList::SetValue(float value, double time, bool forceUpdate /*= false*/)
 {
+   BespokeSyncHooks::OnControlSet(this);
    int intValue = (int)value;
    if (intValue != *mVar || forceUpdate)
    {
