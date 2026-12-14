@@ -275,22 +275,28 @@ namespace BespokeSyncNet
       std::vector<std::unique_ptr<Connection>> mNewConnections;
    };
 
-   //connects on a background thread, so a slow or unreachable host doesn't freeze the ui
+   //connects on a background thread, so a slow or unreachable host doesn't freeze the ui.
+   //a connect attempt can't be interrupted, so nothing ever waits for one: starting another attempt
+   //or cancelling abandons it, and its thread cleans up after itself when the connect gives up
    class Connector
    {
    public:
       ~Connector();
       void Start(std::string host, int port);
-      bool IsBusy() const { return mBusy; }
+      void Cancel();
       //returns the connection once, after it succeeds. on failure, returns nullptr and fills error
       std::unique_ptr<Connection> TakeResult(std::string& error, bool& finished);
 
    private:
-      std::thread mThread;
-      std::atomic<bool> mBusy{ false };
-      std::mutex mMutex;
-      std::unique_ptr<Connection> mResult;
-      std::string mError;
-      bool mFinished{ false };
+      struct Attempt
+      {
+         std::mutex mMutex;
+         bool mAbandoned{ false };
+         bool mFinished{ false };
+         std::unique_ptr<Connection> mResult;
+         std::string mError;
+      };
+
+      std::shared_ptr<Attempt> mAttempt;
    };
 }
