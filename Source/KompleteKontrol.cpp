@@ -29,6 +29,9 @@
 
 #include "KompleteKontrol.h"
 #include "SynthGlobals.h"
+
+#if BESPOKE_MAC
+
 #include "ModularSynth.h"
 #include "MidiController.h"
 #include "FillSaveDropdown.h"
@@ -330,3 +333,26 @@ void KompleteKontrol::SetUpFromSaveData()
    SetUpPatchCables(mModuleSaveData.GetString("target"));
    mMidiControllerCable->SetTarget(TheSynth->FindMidiController(mModuleSaveData.GetString("controller")));
 }
+
+#else //BESPOKE_MAC
+
+namespace
+{
+   const std::string kUnsupportedMessage = "module is only compatible with macOS";
+}
+
+void KompleteKontrol::DrawModule()
+{
+   if (Minimized() || IsVisible() == false)
+      return;
+
+   DrawTextNormal(kUnsupportedMessage, 5, 15);
+}
+
+void KompleteKontrol::GetModuleDimensions(float& width, float& height)
+{
+   width = GetStringWidth(kUnsupportedMessage) + 10;
+   height = 22;
+}
+
+#endif //BESPOKE_MAC

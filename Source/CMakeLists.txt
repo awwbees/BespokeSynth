@@ -451,6 +451,8 @@ target_sources(BespokeSynth PRIVATE
     KarplusStrongVoice.h
     KeyboardDisplay.cpp
     KeyboardDisplay.h
+    KompleteKontrol.cpp
+    KompleteKontrol.h
     Kicker.cpp
     Kicker.h
     LabelDisplay.cpp
@@ -1062,8 +1064,6 @@ elseif (APPLE)
         CFMessaging/ListenPort.cpp
         CFMessaging/NIMessage.cpp
         CFMessaging/SendPort.cpp
-        KompleteKontrol.cpp
-        KompleteKontrol.h
         )
     target_link_libraries(BespokeSynth PRIVATE "-framework CoreAudioKit")
 
