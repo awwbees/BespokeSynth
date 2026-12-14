@@ -94,6 +94,7 @@ public:
    ModuleCategory GetModuleCategory(Spawnable spawnable);
    ModuleInfo GetModuleInfo(std::string typeName);
    int GetModuleSaveStateRev(std::string typeName); //-1 for types that don't save extra state or aren't registered
+   std::vector<std::string> GetModuleTypes() const; //every registered type, hidden and experimental ones included
    bool IsExperimental(std::string typeName);
    static bool IsMutablePort(const std::string& typeName);
    static void GetPrefabs(std::vector<Spawnable>& prefabs);

@@ -65,6 +65,8 @@ private:
    //IDrawableModule
    void DrawModule() override;
    void GetModuleDimensions(float& width, float& height) override;
+   //lays out (and with draw, draws) everything below the controls. returns the size it needs
+   ofVec2f LayOutStatus(bool draw);
 
    std::string mUsername;
    TextEntry* mUsernameEntry{ nullptr };
@@ -72,6 +74,8 @@ private:
    TextEntry* mConnectAddressEntry{ nullptr };
    ClickButton* mJoinButton{ nullptr };
    ClickButton* mLeaveButton{ nullptr };
+   ClickButton* mJoinAnywayButton{ nullptr };
+   ClickButton* mCancelJoinButton{ nullptr };
    bool mDrivesTransport{ false };
 
    static BespokeSync* sTransportDriver;

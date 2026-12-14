@@ -225,6 +225,8 @@ target_sources(BespokeSynth PRIVATE
     BespokeSyncNet.h
     BespokeSyncSession.cpp
     BespokeSyncSession.h
+    BespokeSyncVersion.cpp
+    BespokeSyncVersion.h
     BiquadFilter.cpp
     BiquadFilter.h
     BiquadFilterEffect.cpp

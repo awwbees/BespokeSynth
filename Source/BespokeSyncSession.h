@@ -28,6 +28,7 @@
 #pragma once
 
 #include "BespokeSyncNet.h"
+#include "BespokeSyncVersion.h"
 #include "OpenFrameworksPort.h"
 
 #include <atomic>
@@ -70,6 +71,7 @@ public:
       std::string mAddress;
       bool mIsHost{ false };
       bool mIsMe{ false };
+      BespokeSyncVersion::BuildInfo mBuild;
    };
 
    ~BespokeSyncSession();
@@ -93,6 +95,12 @@ public:
    double GetClockOffsetMs() const { return mClockOffsetMs.load(); }
    double GetRoundTripMs() const { return mBestRoundTripMs.load(); }
    double GetTransportErrorMs() const { return mTransportErrorMs.load(); }
+
+   //version differences found when joining. a severe report holds the join until ConfirmJoin() or CancelJoin()
+   const BespokeSyncVersion::JoinReport& GetJoinReport() const { return mJoinReport; }
+   bool IsAwaitingJoinDecision() const { return mAwaitingJoinDecision; }
+   void ConfirmJoin();
+   void CancelJoin();
 
    //called from ModularSynth
    void Poll(); //main thread
@@ -246,6 +254,14 @@ private:
    std::map<std::string, std::string> mChildrenBaseline;
    std::map<std::string, int> mOutstandingOps; //client: keyed ops we sent that the host hasn't echoed back yet
    std::vector<BespokeSyncNet::Message> mDeferredOps; //client: ops that arrived before the full session
+   BespokeSyncVersion::JoinReport mJoinReport; //client
+   bool mJoinNeedsConfirm{ false }; //client: the host's build can't fully load here, ask before replacing our patch
+   bool mAwaitingJoinDecision{ false }; //client: holding mPendingFullSession until the user decides
+   juce::MemoryBlock mPendingFullSession;
+   std::map<int, BespokeSyncVersion::BuildInfo> mPeerBuilds; //host: each client's build
+   std::map<int, BespokeSyncVersion::Manifest> mPeerManifests; //host: each client's save format revisions
+   void FinishJoin(const juce::MemoryBlock& fullSession);
+   void ClearJoinState();
    int mPollCount{ 0 };
 
    //filled from any thread

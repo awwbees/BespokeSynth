@@ -623,6 +623,14 @@ IDrawableModule* ModuleFactory::MakeModule(std::string type)
    return nullptr;
 }
 
+std::vector<std::string> ModuleFactory::GetModuleTypes() const
+{
+   std::vector<std::string> types;
+   for (const auto& entry : mFactoryMap)
+      types.push_back(entry.first);
+   return types;
+}
+
 int ModuleFactory::GetModuleSaveStateRev(std::string typeName)
 {
    auto moduleInfo = mFactoryMap.find(typeName);

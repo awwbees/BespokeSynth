@@ -136,9 +136,13 @@ Connection::~Connection()
 void Connection::Start()
 {
    mReaderThread = std::thread([this]
-                               { ReadLoop(); });
+                               {
+                                  ReadLoop();
+                               });
    mWriterThread = std::thread([this]
-                               { WriteLoop(); });
+                               {
+                                  WriteLoop();
+                               });
 }
 
 void Connection::Close()
@@ -235,7 +239,9 @@ void Connection::WriteLoop()
       {
          std::unique_lock<std::mutex> lock(mOutMutex);
          mOutCondition.wait(lock, [this]
-                            { return !mAlive || !mPriorityQueue.empty() || !mBulkQueue.empty(); });
+                            {
+                               return !mAlive || !mPriorityQueue.empty() || !mBulkQueue.empty();
+                            });
          if (!mAlive)
             break;
 
@@ -398,7 +404,9 @@ bool Listener::Start(int port)
    mPort = port;
    mListening = true;
    mThread = std::thread([this]
-                         { AcceptLoop(); });
+                         {
+                            AcceptLoop();
+                         });
    return true;
 }
 

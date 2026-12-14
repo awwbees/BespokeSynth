@@ -65,6 +65,7 @@ public:
       ofLog() << "   install prefix  : '" << Bespoke::CMAKE_INSTALL_PREFIX << "'";
 #endif
       ofLog() << "   git hash        : " << Bespoke::GIT_HASH;
+      ofLog() << "   git commit date : " << Bespoke::GIT_COMMIT_DATE;
       ofLog() << "   git branch      : " << Bespoke::GIT_BRANCH;
       ofLog() << "   build time      : " << Bespoke::BUILD_DATE << " at " << Bespoke::BUILD_TIME;
       ofLog() << "   command line    : " << JUCEApplication::getCommandLineParameters();

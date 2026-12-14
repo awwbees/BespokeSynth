@@ -11,6 +11,7 @@ namespace Bespoke
    // These are generated at build time and are in VersionInfoBld.cpp.in
    extern const char* GIT_BRANCH;
    extern const char* GIT_HASH;
+   extern const char* GIT_COMMIT_DATE; // when the built commit was made, YYYY-MM-DD
    extern const char* BUILD_ARCH;
    extern const char* BUILD_DATE;
    extern const char* BUILD_TIME;

@@ -202,6 +202,8 @@ bespokesync~links bespoke sessions on different computers together. everyone in 
 ~join~address of the person whose session you want to join, like 192.168.1.20 or 192.168.1.20:7878
 ~go~join the session at the address in "join"
 ~leave~leave the session you joined, or disconnect everyone who joined you. your patch stays as it is
+~join anyway~shown when the host runs a version whose patch won't fully load for you. replaces your patch with the host's anyway
+~cancel~shown when the host runs a version whose patch won't fully load for you. stops joining and keeps your patch
 
 
 
