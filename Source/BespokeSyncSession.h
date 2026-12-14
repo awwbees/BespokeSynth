@@ -130,6 +130,7 @@ private:
       std::string mContainerPath;
       ofVec2f mPosition;
       bool mMinimized{ false };
+      ofVec2f mSize; //only for resizable modules, see GetSyncedSize()
    };
 
    struct RemoteCursor
@@ -261,6 +262,7 @@ private:
    std::map<int, BespokeSyncVersion::BuildInfo> mPeerBuilds; //host: each client's build
    std::map<int, BespokeSyncVersion::Manifest> mPeerManifests; //host: each client's save format revisions
    void FinishJoin(const juce::MemoryBlock& fullSession);
+   static bool GetSyncedSize(IDrawableModule* module, ofVec2f& size);
    void ClearJoinState();
    int mPollCount{ 0 };
 
