@@ -114,9 +114,7 @@
 #include "ComboGridController.h"
 #include "StutterControl.h"
 #include "CircleSequencer.h"
-#ifdef BESPOKE_MAC
 #include "KompleteKontrol.h"
-#endif
 #include "MidiOutput.h"
 #include "FloatSliderLFOControl.h"
 #include "NoteDisplayer.h"
@@ -578,9 +576,7 @@ ModuleFactory::ModuleFactory()
    REGISTER_HIDDEN(FFTtoAdditive, ffttoadditive, kModuleCategory_Audio);
    REGISTER_HIDDEN(SlowLayers, slowlayers, kModuleCategory_Audio);
    REGISTER_HIDDEN(ClipLauncher, cliplauncher, kModuleCategory_Synth);
-#ifdef BESPOKE_MAC
    REGISTER_HIDDEN(KompleteKontrol, kompletekontrol, kModuleCategory_Note);
-#endif
    REGISTER_HIDDEN(PSMoveController, psmove, kModuleCategory_Other);
    REGISTER_HIDDEN(ControlTactileFeedback, controltactilefeedback, kModuleCategory_Synth);
    REGISTER_HIDDEN(EnvelopeEditor, envelopeeditor, kModuleCategory_Other);

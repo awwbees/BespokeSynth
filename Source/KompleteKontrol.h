@@ -28,6 +28,9 @@
 
 #include "IDrawableModule.h"
 #include "OpenFrameworksPort.h"
+
+#if BESPOKE_MAC
+
 #include "Checkbox.h"
 #include "Stutter.h"
 #include "CFMessaging/KontrolKommunicator.h"
@@ -107,5 +110,28 @@ private:
 
    PatchCableSource* mMidiControllerCable;
 };
+
+#else //BESPOKE_MAC
+
+//the komplete kontrol connection uses macos-only messaging. on other platforms the module still
+//exists, so that patches that use it load, but it only says that it doesn't work here
+class KompleteKontrol : public IDrawableModule
+{
+public:
+   KompleteKontrol() = default;
+   static IDrawableModule* Create() { return new KompleteKontrol(); }
+   static bool AcceptsAudio() { return false; }
+   static bool AcceptsNotes() { return false; }
+   static bool AcceptsPulses() { return false; }
+
+   bool IsEnabled() const override { return true; }
+
+private:
+   //IDrawableModule
+   void DrawModule() override;
+   void GetModuleDimensions(float& width, float& height) override;
+};
+
+#endif //BESPOKE_MAC
 
 #endif /* defined(__Bespoke__KompleteKontrol__) */
