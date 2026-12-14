@@ -346,6 +346,7 @@ void BespokeSyncSession::Disconnect()
       return;
    }
 
+   mConnector.Cancel();
    if (mHostConnection != nullptr)
       mHostConnection->Close();
    mHostConnection.reset();
@@ -418,6 +419,7 @@ void BespokeSyncSession::ClearJoinState()
 void BespokeSyncSession::Shutdown()
 {
    BespokeSyncHooks::gSessionActive = false;
+   mConnector.Cancel();
    StopListening();
    for (auto& client : mClients)
       client->Close();

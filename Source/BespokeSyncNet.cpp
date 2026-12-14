@@ -459,48 +459,68 @@ std::vector<std::unique_ptr<Connection>> Listener::TakeNewConnections()
 
 Connector::~Connector()
 {
-   if (mThread.joinable())
-      mThread.join();
+   Cancel();
 }
 
 void Connector::Start(std::string host, int port)
 {
-   if (mThread.joinable())
-      mThread.join();
+   Cancel();
 
+   auto attempt = std::make_shared<Attempt>();
+   mAttempt = attempt;
+   //the thread holds its own reference to the attempt, so it can outlive this connector
+   std::thread([attempt, host, port]
+               {
+                  auto socket = std::make_unique<juce::StreamingSocket>();
+                  bool ok = socket->connect(host, port, 5000);
+                  std::lock_guard<std::mutex> lock(attempt->mMutex);
+                  if (attempt->mAbandoned)
+                     return; //nobody wants this connection anymore, the socket closes as it goes out of scope
+                  if (ok)
+                  {
+                     attempt->mResult = std::make_unique<Connection>(std::move(socket), host);
+                     attempt->mResult->Start();
+                  }
+                  else
+                  {
+                     attempt->mError = "couldn't connect to " + host + ":" + std::to_string(port);
+                  }
+                  attempt->mFinished = true;
+               })
+   .detach();
+}
+
+void Connector::Cancel()
+{
+   if (mAttempt == nullptr)
+      return;
+
+   std::unique_ptr<Connection> unwanted;
    {
-      std::lock_guard<std::mutex> lock(mMutex);
-      mResult.reset();
-      mError.clear();
-      mFinished = false;
+      std::lock_guard<std::mutex> lock(mAttempt->mMutex);
+      mAttempt->mAbandoned = true;
+      unwanted = std::move(mAttempt->mResult);
    }
-   mBusy = true;
-   mThread = std::thread([this, host, port]
-                         {
-                            auto socket = std::make_unique<juce::StreamingSocket>();
-                            bool ok = socket->connect(host, port, 5000);
-                            std::lock_guard<std::mutex> lock(mMutex);
-                            if (ok)
-                            {
-                               mResult = std::make_unique<Connection>(std::move(socket), host);
-                               mResult->Start();
-                            }
-                            else
-                            {
-                               mError = "couldn't connect to " + host + ":" + std::to_string(port);
-                            }
-                            mFinished = true;
-                            mBusy = false;
-                         });
+   if (unwanted != nullptr)
+      unwanted->Close();
+   mAttempt.reset();
 }
 
 std::unique_ptr<Connection> Connector::TakeResult(std::string& error, bool& finished)
 {
-   std::lock_guard<std::mutex> lock(mMutex);
-   finished = mFinished;
-   if (!mFinished)
+   finished = false;
+   if (mAttempt == nullptr)
       return nullptr;
-   mFinished = false;
-   error = mError;
-   return std::move(mResult);
+
+   std::unique_ptr<Connection> result;
+   {
+      std::lock_guard<std::mutex> lock(mAttempt->mMutex);
+      if (!mAttempt->mFinished)
+         return nullptr;
+      error = mAttempt->mError;
+      result = std::move(mAttempt->mResult);
+   }
+   finished = true;
+   mAttempt.reset();
+   return result;
 }
