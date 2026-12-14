@@ -298,14 +298,9 @@ void CanvasElement::ButtonClicked(std::string label, double time)
 {
 }
 
-namespace
-{
-   const int kCESaveStateRev = 1;
-}
-
 void CanvasElement::SaveState(FileStreamOut& out)
 {
-   out << kCESaveStateRev;
+   out << kSaveStateRev;
 
    out << mOffset;
    out << mLength;
@@ -315,7 +310,7 @@ void CanvasElement::LoadState(FileStreamIn& in)
 {
    int rev;
    in >> rev;
-   LoadStateValidate(rev <= kCESaveStateRev);
+   LoadStateValidate(rev <= kSaveStateRev);
 
    if (rev < 1)
    {
@@ -422,16 +417,11 @@ void NoteCanvasElement::WriteModulation(float pos, float pitchBend, float modWhe
    mPanCurve.AddPoint(CurvePoint(curveTime, pan));
 }
 
-namespace
-{
-   const int kNCESaveStateRev = 1;
-}
-
 void NoteCanvasElement::SaveState(FileStreamOut& out)
 {
    CanvasElement::SaveState(out);
 
-   out << kNCESaveStateRev;
+   out << kSaveStateRev;
 
    out << mVelocity;
 
@@ -447,7 +437,7 @@ void NoteCanvasElement::LoadState(FileStreamIn& in)
 
    int rev;
    in >> rev;
-   LoadStateValidate(rev <= kNCESaveStateRev);
+   LoadStateValidate(rev <= kSaveStateRev);
 
    in >> mVelocity;
 
@@ -590,16 +580,11 @@ void SampleCanvasElement::DrawContents(bool clamp, bool wrapped, ofVec2f offset)
    ofRect(rect);
 }
 
-namespace
-{
-   const int kSCESaveStateRev = 2;
-}
-
 void SampleCanvasElement::SaveState(FileStreamOut& out)
 {
    CanvasElement::SaveState(out);
 
-   out << kSCESaveStateRev;
+   out << kSaveStateRev;
 
    bool hasSample = mSample != nullptr;
    out << hasSample;
@@ -615,7 +600,7 @@ void SampleCanvasElement::LoadState(FileStreamIn& in)
 
    int rev;
    in >> rev;
-   LoadStateValidate(rev <= kSCESaveStateRev);
+   LoadStateValidate(rev <= kSaveStateRev);
 
    bool hasSample;
    in >> hasSample;
@@ -749,16 +734,11 @@ float EventCanvasElement::GetEnd() const
    return GetStart() + size * span / mCanvas->GetWidth();
 }
 
-namespace
-{
-   const int kECESaveStateRev = 1;
-}
-
 void EventCanvasElement::SaveState(FileStreamOut& out)
 {
    CanvasElement::SaveState(out);
 
-   out << kECESaveStateRev;
+   out << kSaveStateRev;
 
    out << mValue;
 }
@@ -769,7 +749,7 @@ void EventCanvasElement::LoadState(FileStreamIn& in)
 
    int rev;
    in >> rev;
-   LoadStateValidate(rev <= kECESaveStateRev);
+   LoadStateValidate(rev <= kSaveStateRev);
 
    in >> mValue;
    if (rev < 1)

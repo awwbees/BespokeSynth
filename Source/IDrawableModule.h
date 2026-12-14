@@ -203,6 +203,7 @@ public:
    virtual void LoadState(FileStreamIn& in, int rev);
    int LoadModuleSaveStateRev(FileStreamIn& in);
    static constexpr int kModuleSaveStateRev = -1;
+   static constexpr int kBaseSaveStateRev = 4; //revision of the state that every module saves (controls, children)
    virtual int GetModuleSaveStateRev() const { return kModuleSaveStateRev; }
    virtual void PostLoadState() {}
    virtual bool ShouldSerializeForSnapshot() const { return false; }

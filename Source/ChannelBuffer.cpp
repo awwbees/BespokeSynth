@@ -157,12 +157,7 @@ void ChannelBuffer::Resize(int bufferSize)
    Setup(bufferSize);
 }
 
-namespace
-{
-   const int kSaveStateRev = 1;
-}
-
-void ChannelBuffer::Save(FileStreamOut& out, int writeLength)
+void ChannelBuffer::SaveState(FileStreamOut& out, int writeLength)
 {
    out << kSaveStateRev;
 
@@ -177,7 +172,7 @@ void ChannelBuffer::Save(FileStreamOut& out, int writeLength)
    }
 }
 
-void ChannelBuffer::Load(FileStreamIn& in, int& readLength, LoadMode loadMode)
+void ChannelBuffer::LoadState(FileStreamIn& in, int& readLength, LoadMode loadMode)
 {
    int rev;
    in >> rev;

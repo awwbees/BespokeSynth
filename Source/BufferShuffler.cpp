@@ -549,7 +549,7 @@ void BufferShuffler::SaveState(FileStreamOut& out)
    out << gSampleRate;
    out << GetLengthInSamples();
    out << mInputBuffer.NumActiveChannels();
-   mInputBuffer.Save(out, GetLengthInSamples());
+   mInputBuffer.SaveState(out, GetLengthInSamples());
 }
 
 void BufferShuffler::LoadState(FileStreamIn& in, int rev)
@@ -572,12 +572,12 @@ void BufferShuffler::LoadState(FileStreamIn& in, int rev)
    in >> savedChannelCount;
    if (savedSampleRate == gSampleRate)
    {
-      mInputBuffer.Load(in, savedLength, ChannelBuffer::LoadMode::kAnyBufferSize);
+      mInputBuffer.LoadState(in, savedLength, ChannelBuffer::LoadMode::kAnyBufferSize);
    }
    else
    {
       ChannelBuffer readBuffer(savedLength);
-      readBuffer.Load(in, savedLength, ChannelBuffer::LoadMode::kAnyBufferSize);
+      readBuffer.LoadState(in, savedLength, ChannelBuffer::LoadMode::kAnyBufferSize);
 
       float sampleRateRatio = (float)gSampleRate / savedSampleRate;
       int adjustedLength = savedLength * sampleRateRatio;

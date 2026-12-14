@@ -42,6 +42,7 @@ class Monome : public INonstandardController,
                private juce::OSCReceiver::Listener<juce::OSCReceiver::MessageLoopCallback>
 {
 public:
+   static constexpr int kSaveStateRev = 2;
    Monome(MidiDeviceListener* listener);
    ~Monome();
 

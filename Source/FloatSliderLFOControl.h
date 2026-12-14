@@ -41,6 +41,7 @@
 
 struct LFOSettings
 {
+   static constexpr int kSaveStateRev = 6;
    NoteInterval mInterval{ kInterval_1n };
    OscillatorType mOscType{ kOsc_Sin };
    float mLFOOffset{ 0 };

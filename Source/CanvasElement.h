@@ -42,6 +42,7 @@ class EventCanvas;
 class CanvasElement
 {
 public:
+   static constexpr int kSaveStateRev = 1;
    CanvasElement(Canvas* canvas, int col, int row, float offset, float length);
    virtual ~CanvasElement() {}
    void Draw(ofVec2f offset);
@@ -89,6 +90,7 @@ protected:
 class NoteCanvasElement : public CanvasElement
 {
 public:
+   static constexpr int kSaveStateRev = 1;
    NoteCanvasElement(Canvas* canvas, int col, int row, float offset, float length);
    static CanvasElement* Create(Canvas* canvas, int col, int row) { return new NoteCanvasElement(canvas, col, row, 0, 1); }
    void SetPitch(int pitch) { mRow = 127 - pitch; }
@@ -132,6 +134,7 @@ private:
 class SampleCanvasElement : public CanvasElement
 {
 public:
+   static constexpr int kSaveStateRev = 2;
    SampleCanvasElement(Canvas* canvas, int col, int row, float offset, float length);
    ~SampleCanvasElement();
    static CanvasElement* Create(Canvas* canvas, int col, int row) { return new SampleCanvasElement(canvas, col, row, 0, 1); }
@@ -164,6 +167,7 @@ private:
 class EventCanvasElement : public CanvasElement
 {
 public:
+   static constexpr int kSaveStateRev = 1;
    EventCanvasElement(Canvas* canvas, int col, int row, float offset);
    ~EventCanvasElement();
    static CanvasElement* Create(Canvas* canvas, int col, int row) { return new EventCanvasElement(canvas, col, row, 0); }

@@ -588,11 +588,6 @@ bool ADSRDisplay::MouseMoved(float x, float y)
    return false;
 }
 
-namespace
-{
-   const int kSaveStateRev = 1;
-}
-
 void ADSRDisplay::SaveState(FileStreamOut& out)
 {
    out << kSaveStateRev;

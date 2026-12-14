@@ -55,6 +55,7 @@ public:
 class FloatSlider : public IUIControl, public ITextEntryListener, public IAudioPoller
 {
 public:
+   static constexpr int kSaveStateRev = 6;
    FloatSlider(IFloatSliderListener* owner, const char* label, int x, int y, int w, int h, float* var, float min, float max, int digits = -1);
    FloatSlider(IFloatSliderListener* owner, const char* label, IUIControl* anchor, AnchorDirection anchorDir, int w, int h, float* var, float min, float max, int digits = -1);
    IFloatSliderListener* GetOwner() { return mOwner; }
@@ -233,6 +234,7 @@ public:
 class IntSlider : public IUIControl, public ITextEntryListener
 {
 public:
+   static constexpr int kSaveStateRev = 1;
    IntSlider(IIntSliderListener* owner, const char* label, int x, int y, int w, int h, int* var, int min, int max);
    IntSlider(IIntSliderListener* owner, const char* label, IUIControl* anchor, AnchorDirection anchorDir, int w, int h, int* var, int min, int max);
    IIntSliderListener* GetOwner() { return mOwner; }

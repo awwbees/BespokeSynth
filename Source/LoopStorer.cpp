@@ -268,7 +268,7 @@ void LoopStorer::SaveState(FileStreamOut& out)
          out << sampleData->mNumBars;
          out << sampleData->mBufferLength;
          if (sampleData->mBufferLength != -1)
-            sampleData->mBuffer->Save(out, sampleData->mBufferLength);
+            sampleData->mBuffer->SaveState(out, sampleData->mBufferLength);
       }
    }
 }
@@ -306,7 +306,7 @@ void LoopStorer::LoadState(FileStreamIn& in, int rev)
          if (sampleData->mBufferLength != -1)
          {
             int readLength;
-            sampleData->mBuffer->Load(in, readLength, ChannelBuffer::LoadMode::kAnyBufferSize);
+            sampleData->mBuffer->LoadState(in, readLength, ChannelBuffer::LoadMode::kAnyBufferSize);
             assert(sampleData->mBufferLength == sampleData->mBuffer->BufferSize());
          }
       }

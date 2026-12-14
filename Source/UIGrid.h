@@ -53,6 +53,7 @@ struct GridCell
 class UIGrid : public IUIControl
 {
 public:
+   static constexpr int kSaveStateRev = 2;
    UIGrid(IClickable* parent, std::string name, int x, int y, int w, int h, int cols, int rows);
    void Init(int x, int y, int w, int h, int cols, int rows, IClickable* parent);
    void SetGrid(int cols, int rows);

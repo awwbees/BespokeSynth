@@ -141,11 +141,6 @@ void RollingBuffer::Draw(int x, int y, int width, int height, int length /*= -1*
    ofPopStyle();
 }
 
-namespace
-{
-   const int kSaveStateRev = 4;
-}
-
 void RollingBuffer::SaveState(FileStreamOut& out)
 {
    out << kSaveStateRev;

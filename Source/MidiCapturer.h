@@ -37,6 +37,7 @@ class MidiDeviceListener;
 class MidiCapturerDummyController : public INonstandardController
 {
 public:
+   static constexpr int kSaveStateRev = 1;
    MidiCapturerDummyController(MidiDeviceListener* listener);
    virtual ~MidiCapturerDummyController() {}
 

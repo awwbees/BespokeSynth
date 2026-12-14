@@ -72,11 +72,6 @@ void QwertyController::OnKeyReleased(int key)
    }
 }
 
-namespace
-{
-   const int kSaveStateRev = 1;
-}
-
 void QwertyController::SaveState(FileStreamOut& out)
 {
    out << kSaveStateRev;

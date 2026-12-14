@@ -32,6 +32,7 @@
 class ChannelBuffer
 {
 public:
+   static constexpr int kSaveStateRev = 1;
    ChannelBuffer(int bufferSize);
    ChannelBuffer(float* data, int bufferSize); //intended as a temporary holder for passing raw data to methods that want a ChannelBuffer
    ~ChannelBuffer();
@@ -69,8 +70,8 @@ public:
       kAnyBufferSize
    };
 
-   void Save(FileStreamOut& out, int writeLength);
-   void Load(FileStreamIn& in, int& readLength, LoadMode loadMode);
+   void SaveState(FileStreamOut& out, int writeLength);
+   void LoadState(FileStreamIn& in, int& readLength, LoadMode loadMode);
 
    static const int kMaxNumChannels = 2;
 

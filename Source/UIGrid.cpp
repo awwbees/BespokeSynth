@@ -599,11 +599,6 @@ std::string UIGrid::GetDisplayValue(float val) const
    return ofToString(GetValue());
 }
 
-namespace
-{
-   const int kSaveStateRev = 2;
-}
-
 void UIGrid::SaveState(FileStreamOut& out)
 {
    out << kSaveStateRev;

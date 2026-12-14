@@ -1359,11 +1359,6 @@ ofVec2f CodeEntry::GetCaretCoords(int caret)
    return coords;
 }
 
-namespace
-{
-   const int kSaveStateRev = 0;
-}
-
 void CodeEntry::SaveState(FileStreamOut& out)
 {
    out << kSaveStateRev;

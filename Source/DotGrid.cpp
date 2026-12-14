@@ -432,11 +432,6 @@ int DotGrid::GetHighlightCol(double time) const
    return ret;
 }
 
-namespace
-{
-   const int kSaveStateRev = 0;
-}
-
 void DotGrid::SaveState(FileStreamOut& out)
 {
    out << kSaveStateRev;

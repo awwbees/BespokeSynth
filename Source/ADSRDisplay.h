@@ -36,6 +36,7 @@ class EnvelopeEditor;
 class ADSRDisplay : public IUIControl, public IControlVisualizer
 {
 public:
+   static constexpr int kSaveStateRev = 1;
    ADSRDisplay(IDrawableModule* owner, const char* name, int x, int y, int w, int h, ::ADSR* adsr);
    void Render() override;
    void MouseReleased() override;

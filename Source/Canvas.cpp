@@ -678,11 +678,6 @@ void Canvas::Clear()
    mElements.clear();
 }
 
-namespace
-{
-   const int kSaveStateRev = 3;
-}
-
 void Canvas::SaveState(FileStreamOut& out)
 {
    out << kSaveStateRev;

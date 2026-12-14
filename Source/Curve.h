@@ -46,6 +46,7 @@ public:
 class Curve : public IClickable
 {
 public:
+   static constexpr int kSaveStateRev = 1;
    Curve(float defaultValue);
    void AddPoint(CurvePoint point);
    void AddPointAtEnd(CurvePoint point); //only use this if you are sure that there are no points already added at an earlier time

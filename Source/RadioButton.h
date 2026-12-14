@@ -54,6 +54,7 @@ public:
 class RadioButton : public IUIControl, public IPulseReceiver
 {
 public:
+   static constexpr int kSaveStateRev = 0;
    RadioButton(IRadioButtonListener* owner, const char* name, int x, int y, int* var, RadioDirection direction = kRadioVertical);
    RadioButton(IRadioButtonListener* owner, const char* name, IUIControl* anchor, AnchorDirection anchorDirection, int* var, RadioDirection direction = kRadioVertical);
    IRadioButtonListener* GetOwner() { return mOwner; }
