@@ -41,6 +41,7 @@ else()
         message(STATUS "This is not a .git checkout; Defaulting versions")
         set(GIT_BRANCH "unknown-branch")
         set(GIT_COMMIT_HASH "deadbeef")
+        set(GIT_COMMIT_DATE "unknown-date")
     elseif (Git_FOUND)
         execute_process(
             COMMAND ${GIT_EXECUTABLE} rev-parse --abbrev-ref HEAD
@@ -55,16 +56,29 @@ else()
             OUTPUT_VARIABLE GIT_COMMIT_HASH
             OUTPUT_STRIP_TRAILING_WHITESPACE
             )
+
+        # when the built commit was made (YYYY-MM-DD). unlike the build date, this says how old the
+        # code is, even when an old commit gets built today
+        execute_process(
+            COMMAND ${GIT_EXECUTABLE} log -1 --format=%cs HEAD
+            WORKING_DIRECTORY ${BESPOKESRC}
+            OUTPUT_VARIABLE GIT_COMMIT_DATE
+            OUTPUT_STRIP_TRAILING_WHITESPACE
+            )
+        if ("${GIT_COMMIT_DATE}" STREQUAL "")
+            set(GIT_COMMIT_DATE "unknown-date")
+        endif ()
     else()
         message(STATUS "GIT EXE not found Defaulting versions")
         set(GIT_BRANCH "built-without-git")
         set(GIT_COMMIT_HASH "deadbeef")
+        set(GIT_COMMIT_DATE "unknown-date")
     endif ()
 
     cmake_host_system_information(RESULT BESPOKE_BUILD_FQDN QUERY FQDN)
 
     message(STATUS "Setting up BESPOKE version")
-    message(STATUS "  git hash is ${GIT_COMMIT_HASH} and branch is ${GIT_BRANCH}")
+    message(STATUS "  git hash is ${GIT_COMMIT_HASH} (from ${GIT_COMMIT_DATE}) and branch is ${GIT_BRANCH}")
     message(STATUS "  buildhost is ${BESPOKE_BUILD_FQDN}")
     message(STATUS "  buildarch is ${BESPOKE_BUILD_ARCH}")
 

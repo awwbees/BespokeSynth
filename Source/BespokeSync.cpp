@@ -63,6 +63,11 @@ void BespokeSync::CreateUIControls()
    BUTTON(mLeaveButton, "leave");
    ENDUIBLOCK0();
 
+   mJoinAnywayButton = new ClickButton(this, "join anyway", 0, 0);
+   mCancelJoinButton = new ClickButton(this, "cancel", 0, 0);
+   mJoinAnywayButton->SetShowing(false);
+   mCancelJoinButton->SetShowing(false);
+
    //each person keeps their own name, it doesn't travel with the patch
    mUsernameEntry->SetShouldSaveState(false);
 
@@ -144,6 +149,10 @@ void BespokeSync::ButtonClicked(ClickButton* button, double time)
       session->Connect(mConnectAddress);
    if (button == mLeaveButton)
       session->Disconnect();
+   if (button == mJoinAnywayButton)
+      session->ConfirmJoin();
+   if (button == mCancelJoinButton)
+      session->CancelJoin();
 }
 
 void BespokeSync::LoadLayout(const ofxJSONElement& moduleInfo)
@@ -167,16 +176,9 @@ void BespokeSync::PostLoadState()
 
 void BespokeSync::GetModuleDimensions(float& width, float& height)
 {
-   int peerCount = 1;
-   int addressLines = 1;
-   if (BespokeSyncSession* session = BespokeSyncSession::Get())
-   {
-      peerCount = std::max(1, (int)session->GetPeers().size());
-      if (!session->GetTailscaleAddress().empty())
-         ++addressLines;
-   }
-   width = mWidth;
-   height = kControlsHeight + kLineHeight * (1 + addressLines + peerCount) + 4;
+   ofVec2f size = LayOutStatus(!K(draw));
+   width = size.x;
+   height = size.y;
 }
 
 void BespokeSync::DrawModule()
@@ -189,33 +191,47 @@ void BespokeSync::DrawModule()
    mJoinButton->Draw();
    mLeaveButton->Draw();
 
-   BespokeSyncSession* session = BespokeSyncSession::Get();
-   if (session == nullptr)
-      return;
+   ofPushStyle();
+   LayOutStatus(K(draw));
+   ofPopStyle();
 
+   mJoinAnywayButton->Draw();
+   mCancelJoinButton->Draw();
+}
+
+ofVec2f BespokeSync::LayOutStatus(bool draw)
+{
+   constexpr float kMinWidth = 330;
+   constexpr float kSmallText = 11;
+   float width = kMinWidth;
    float y = kControlsHeight + 10;
 
-   ofPushStyle();
+   BespokeSyncSession* session = BespokeSyncSession::Get();
+   if (session == nullptr)
+      return ofVec2f(width, y);
 
-   std::string address = session->GetLocalAddress() + ":" + ofToString(session->GetPort());
-   ofSetColor(255, 255, 255);
-   DrawTextNormal("your address: " + address, 4, y);
-   y += kLineHeight;
+   auto line = [&](const std::string& text, ofColor color, float x = 4, float size = 13)
+   {
+      if (draw)
+      {
+         ofSetColor(color);
+         DrawTextNormal(text, x, y, size);
+      }
+      width = std::max(width, x + GetStringWidth(text, size) + 6);
+      y += kLineHeight;
+   };
+
+   line("your address: " + session->GetLocalAddress() + ":" + ofToString(session->GetPort()), ofColor(255, 255, 255));
    std::string tailscaleAddress = session->GetTailscaleAddress();
    if (!tailscaleAddress.empty())
-   {
-      ofSetColor(170, 170, 170);
-      DrawTextNormal("tailscale: " + tailscaleAddress + ":" + ofToString(session->GetPort()), 4, y);
-      y += kLineHeight;
-   }
+      line("tailscale: " + tailscaleAddress + ":" + ofToString(session->GetPort()), ofColor(170, 170, 170));
 
    std::string status = session->GetStatus();
    if (session->GetRole() == BespokeSyncSession::Role::Client && session->GetRoundTripMs() > 0)
       status += " (ping " + ofToString((int)round(session->GetRoundTripMs())) + "ms, transport " + ofToString(session->GetTransportErrorMs(), 1) + "ms)";
-   ofSetColor(255, 220, 120);
-   DrawTextNormal(status, 4, y);
-   y += kLineHeight;
+   line(status, ofColor(255, 220, 120));
 
+   const auto& myBuild = BespokeSyncVersion::GetLocalBuildInfo();
    auto peers = session->GetPeers();
    if (peers.empty())
    {
@@ -223,24 +239,88 @@ void BespokeSync::DrawModule()
       me.mId = 0;
       me.mName = session->GetUsername();
       me.mIsMe = true;
+      me.mBuild = myBuild;
       peers.push_back(me);
    }
    for (const auto& peer : peers)
    {
-      ofFill();
-      ofSetColor(BespokeSyncSession::GetPeerColor(peer.mId));
-      ofRect(6, y - 8, 7, 7, 1);
-      std::string line = peer.mName;
+      if (draw)
+      {
+         ofFill();
+         ofSetColor(BespokeSyncSession::GetPeerColor(peer.mId));
+         ofRect(6, y - 8, 7, 7, 1);
+      }
+      std::string text = peer.mName;
       if (!peer.mIsMe && !peer.mAddress.empty())
-         line += " (" + peer.mAddress + ")";
+         text += " (" + peer.mAddress + ")";
       if (peer.mIsHost)
-         line += " [host]";
+         text += " [host]";
       if (peer.mIsMe)
-         line += " [you]";
-      ofSetColor(peer.mIsMe ? ofColor(255, 255, 255) : ofColor(200, 200, 200));
-      DrawTextNormal(line, 18, y);
-      y += kLineHeight;
+         text += " [you]";
+      line(text, peer.mIsMe ? ofColor(255, 255, 255) : ofColor(200, 200, 200), 18);
+
+      //which build they run, and whether it can read the same saved state as ours
+      if (!peer.mBuild.mVersion.empty())
+      {
+         std::string build = peer.mBuild.Describe();
+         ofColor color(150, 150, 150);
+         if (!peer.mIsMe)
+         {
+            if (peer.mBuild.mManifestHash != myBuild.mManifestHash)
+            {
+               build += ", different save formats";
+               color.set(255, 190, 90);
+            }
+            else if (peer.mBuild.mGitHash == myBuild.mGitHash)
+            {
+               build += ", same build";
+            }
+            else
+            {
+               build += ", compatible";
+               color.set(140, 210, 140);
+            }
+         }
+         line(build, color, 30, kSmallText);
+      }
    }
 
-   ofPopStyle();
+   //what won't work with the host's version
+   const auto& report = session->GetJoinReport();
+   bool awaitingDecision = session->IsAwaitingJoinDecision();
+   bool inSession = session->GetRole() == BespokeSyncSession::Role::Joining || session->GetRole() == BespokeSyncSession::Role::Client;
+   if (inSession && !report.IsEmpty())
+   {
+      y += 4;
+      float wrapWidth = width - 12;
+      auto paragraph = [&](const std::string& text, ofColor color)
+      {
+         ofRectangle bounds = gFont.GetStringWrapBounds(text, kSmallText, wrapWidth);
+         if (draw)
+         {
+            ofSetColor(color);
+            gFont.DrawStringWrap(text, kSmallText, 6, y, wrapWidth);
+         }
+         y += bounds.height + 5;
+      };
+      if (awaitingDecision)
+         paragraph("joining replaces your patch with the host's, and the host runs a different version:", ofColor(255, 255, 255));
+      for (const auto& problem : report.mProblems)
+         paragraph(problem, ofColor(255, 130, 110));
+      for (const auto& warning : report.mWarnings)
+         paragraph(warning, ofColor(255, 220, 120));
+   }
+
+   mJoinAnywayButton->SetShowing(awaitingDecision);
+   mCancelJoinButton->SetShowing(awaitingDecision);
+   if (awaitingDecision)
+   {
+      mJoinAnywayButton->SetPosition(4, y - 6);
+      float buttonW, buttonH;
+      mJoinAnywayButton->GetDimensions(buttonW, buttonH);
+      mCancelJoinButton->SetPosition(4 + buttonW + 6, y - 6);
+      y += buttonH + 2;
+   }
+
+   return ofVec2f(width, y - 6);
 }

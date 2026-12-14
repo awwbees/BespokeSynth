@@ -325,6 +325,7 @@ void BespokeSyncSession::Connect(const std::string& address)
 
    mConnectAddress = host + ":" + std::to_string(port);
    mStatusMessage = "";
+   ClearJoinState();
    SetRole(Role::Connecting);
    mConnector.Start(host, port);
 }
@@ -339,6 +340,8 @@ void BespokeSyncSession::Disconnect()
       for (auto& client : mPendingClients)
          client->Close();
       mPendingClients.clear();
+      mPeerBuilds.clear();
+      mPeerManifests.clear();
       BroadcastPeerList();
       return;
    }
@@ -348,6 +351,7 @@ void BespokeSyncSession::Disconnect()
    mHostConnection.reset();
    mOutstandingOps.clear();
    mDeferredOps.clear();
+   ClearJoinState();
    {
       std::lock_guard<std::mutex> lock(mCursorMutex);
       mRemoteCursors.clear();
@@ -356,6 +360,47 @@ void BespokeSyncSession::Disconnect()
    mClockSamples.clear();
    mMyPeerId = 0;
    StartListening();
+}
+
+void BespokeSyncSession::FinishJoin(const juce::MemoryBlock& fullSession)
+{
+   ApplyFullSession(fullSession);
+   SetRole(Role::Client);
+   std::vector<Message> deferred = std::move(mDeferredOps);
+   mDeferredOps.clear();
+   for (auto& op : deferred)
+      HandleClientMessage(op);
+}
+
+void BespokeSyncSession::ConfirmJoin()
+{
+   if (!mAwaitingJoinDecision || mRole != Role::Joining)
+      return;
+   mAwaitingJoinDecision = false;
+   mJoinNeedsConfirm = false;
+   for (const auto& problem : mJoinReport.mProblems)
+      TheSynth->LogEvent("bespokesync: " + problem, kLogEventType_Warning);
+   for (const auto& warning : mJoinReport.mWarnings)
+      TheSynth->LogEvent("bespokesync: " + warning, kLogEventType_Warning);
+   juce::MemoryBlock fullSession = std::move(mPendingFullSession);
+   mPendingFullSession.reset();
+   FinishJoin(fullSession);
+}
+
+void BespokeSyncSession::CancelJoin()
+{
+   if (!mAwaitingJoinDecision)
+      return;
+   Disconnect();
+   mStatusMessage = "join cancelled, your patch is unchanged";
+}
+
+void BespokeSyncSession::ClearJoinState()
+{
+   mJoinReport = BespokeSyncVersion::JoinReport();
+   mJoinNeedsConfirm = false;
+   mAwaitingJoinDecision = false;
+   mPendingFullSession.reset();
 }
 
 void BespokeSyncSession::Shutdown()
@@ -403,6 +448,8 @@ std::string BespokeSyncSession::GetStatus() const
       case Role::Connecting:
          return "connecting to " + mConnectAddress + "...";
       case Role::Joining:
+         if (mAwaitingJoinDecision)
+            return "the host's version differs from yours";
          return "receiving session from " + mConnectAddress + "...";
       case Role::Client:
          return "joined " + mConnectAddress;
@@ -489,7 +536,11 @@ void BespokeSyncSession::ProcessConnector()
    mClockSamples.clear();
    mClockValid = false;
    SetRole(Role::Joining);
-   SendToHost(MsgType::Hello, Writer().Int(kProtocolVersion).String(mUsername).Finish());
+   Writer hello;
+   hello.Int(kProtocolVersion).String(mUsername);
+   BespokeSyncVersion::Write(hello, BespokeSyncVersion::GetLocalBuildInfo());
+   BespokeSyncVersion::Write(hello, BespokeSyncVersion::GetLocalManifest());
+   SendToHost(MsgType::Hello, hello.Finish());
 }
 
 void BespokeSyncSession::RemoveDeadConnections()
@@ -512,6 +563,8 @@ void BespokeSyncSession::RemoveDeadConnections()
             std::lock_guard<std::mutex> lock(mCursorMutex);
             mRemoteCursors.erase(peerId);
          }
+         mPeerBuilds.erase(peerId);
+         mPeerManifests.erase(peerId);
          it = mClients.erase(it);
          removedAny = true;
       }
@@ -544,6 +597,7 @@ void BespokeSyncSession::BroadcastPeerList()
    me.mAddress = GetLocalAddress();
    me.mIsHost = true;
    me.mIsMe = true;
+   me.mBuild = BespokeSyncVersion::GetLocalBuildInfo();
    peers.push_back(me);
    for (auto& client : mClients)
    {
@@ -551,6 +605,7 @@ void BespokeSyncSession::BroadcastPeerList()
       info.mId = client->mPeerId;
       info.mName = client->mUsername;
       info.mAddress = client->GetRemoteAddress();
+      info.mBuild = mPeerBuilds[client->mPeerId];
       peers.push_back(info);
    }
 
@@ -582,6 +637,7 @@ void BespokeSyncSession::BroadcastPeerList()
       writer.String(peer.mName);
       writer.String(peer.mAddress);
       writer.Bool(peer.mIsHost);
+      BespokeSyncVersion::Write(writer, peer.mBuild);
    }
    SendToClients(MsgType::PeerList, writer.Finish());
 }
@@ -673,11 +729,23 @@ void BespokeSyncSession::HandleHostMessage(Connection* connection, Message& mess
          return;
       }
 
+      BespokeSyncVersion::BuildInfo build = BespokeSyncVersion::ReadBuildInfo(reader);
+      BespokeSyncVersion::Manifest manifest = BespokeSyncVersion::ReadManifest(reader);
+
       bool firstClient = mClients.empty();
 
       connection->mPeerId = mNextPeerId++;
       connection->mUsername = username.empty() ? connection->GetRemoteAddress() : username;
-      connection->Send(MsgType::Welcome, Writer().Int(connection->mPeerId).Finish());
+      mPeerBuilds[connection->mPeerId] = build;
+      mPeerManifests[connection->mPeerId] = manifest;
+
+      //the joiner compares against our formats before it replaces its patch with ours
+      Writer welcome;
+      welcome.Int(connection->mPeerId);
+      BespokeSyncVersion::Write(welcome, BespokeSyncVersion::GetLocalBuildInfo());
+      BespokeSyncVersion::Write(welcome, BespokeSyncVersion::GetLocalManifest());
+      BespokeSyncVersion::Write(welcome, BespokeSyncVersion::GetSessionKeys());
+      connection->Send(MsgType::Welcome, welcome.Finish());
       SendFullSession(connection);
       connection->mJoined = true;
 
@@ -697,6 +765,8 @@ void BespokeSyncSession::HandleHostMessage(Connection* connection, Message& mess
       BroadcastPeerList();
       mStatusMessage = "";
       TheSynth->LogEvent("bespokesync: " + connection->mUsername + " joined", kLogEventType_Verbose);
+      if (build.mManifestHash != BespokeSyncVersion::GetLocalBuildInfo().mManifestHash)
+         TheSynth->LogEvent("bespokesync: " + connection->mUsername + " runs a version with different save formats (" + build.Describe() + "), some modules may not sync", kLogEventType_Warning);
       return;
    }
 
@@ -754,6 +824,23 @@ void BespokeSyncSession::HandleClientMessage(Message& message)
       {
          Reader reader(message.mPayload);
          mMyPeerId = reader.Int();
+         BespokeSyncVersion::BuildInfo hostBuild = BespokeSyncVersion::ReadBuildInfo(reader);
+         BespokeSyncVersion::Manifest hostManifest = BespokeSyncVersion::ReadManifest(reader);
+         std::set<std::string> sessionKeys = BespokeSyncVersion::ReadKeys(reader);
+         if (hostBuild.mManifestHash != BespokeSyncVersion::GetLocalBuildInfo().mManifestHash)
+         {
+            mJoinReport = BespokeSyncVersion::CompareForJoin(hostManifest, BespokeSyncVersion::GetLocalManifest(), sessionKeys);
+            mJoinNeedsConfirm = mJoinReport.IsSevere();
+            ofLog() << "bespokesync: host runs " << hostBuild.Describe() << " on " << hostBuild.mPlatform << ", you run " << BespokeSyncVersion::GetLocalBuildInfo().Describe();
+            for (const auto& problem : mJoinReport.mProblems)
+               ofLog() << "bespokesync: problem: " << problem;
+            for (const auto& warning : mJoinReport.mWarnings)
+            {
+               ofLog() << "bespokesync: warning: " << warning;
+               if (!mJoinNeedsConfirm)
+                  TheSynth->LogEvent("bespokesync: " + warning, kLogEventType_Warning);
+            }
+         }
          break;
       }
       case MsgType::Reject:
@@ -776,6 +863,7 @@ void BespokeSyncSession::HandleClientMessage(Message& message)
             info.mName = reader.String();
             info.mAddress = reader.String();
             info.mIsHost = reader.Bool();
+            info.mBuild = BespokeSyncVersion::ReadBuildInfo(reader);
             info.mIsMe = (info.mId == mMyPeerId);
             if (info.mIsHost && info.mAddress == "")
                info.mAddress = mConnectAddress;
@@ -808,12 +896,14 @@ void BespokeSyncSession::HandleClientMessage(Message& message)
       {
          Reader reader(message.mPayload);
          juce::MemoryBlock blob = reader.Blob();
-         ApplyFullSession(blob);
-         SetRole(Role::Client);
-         std::vector<Message> deferred = std::move(mDeferredOps);
-         mDeferredOps.clear();
-         for (auto& op : deferred)
-            HandleClientMessage(op);
+         if (mJoinNeedsConfirm)
+         {
+            //keep our patch until the user has seen what won't work. ops that arrive meanwhile wait in mDeferredOps
+            mPendingFullSession = std::move(blob);
+            mAwaitingJoinDecision = true;
+            break;
+         }
+         FinishJoin(blob);
          break;
       }
       case MsgType::Pong:
