@@ -45,6 +45,7 @@ class OscController : public INonstandardController,
                       private juce::OSCReceiver::Listener<juce::OSCReceiver::RealtimeCallback>
 {
 public:
+   static constexpr int kSaveStateRev = 1;
    OscController(MidiDeviceListener* listener, std::string outAddress, int outPort, int inPort);
    ~OscController();
 

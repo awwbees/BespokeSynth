@@ -695,11 +695,6 @@ bool TextEntry::MouseMoved(float x, float y)
    return false;
 }
 
-namespace
-{
-   const int kSaveStateRev = 0;
-}
-
 void TextEntry::SaveState(FileStreamOut& out)
 {
    out << kSaveStateRev;

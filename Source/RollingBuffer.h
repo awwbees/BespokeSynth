@@ -31,6 +31,7 @@
 class RollingBuffer
 {
 public:
+   static constexpr int kSaveStateRev = 4;
    RollingBuffer(int sizeInSamples);
    ~RollingBuffer();
    float GetSample(int samplesAgo, int channel);

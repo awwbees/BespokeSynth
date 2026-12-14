@@ -226,11 +226,6 @@ void Checkbox::OnPulse(double time, float velocity, int flags)
    SetValue(*mVar ? 0 : 1, time, false);
 }
 
-namespace
-{
-   const int kSaveStateRev = 0;
-}
-
 void Checkbox::SaveState(FileStreamOut& out)
 {
    out << kSaveStateRev;

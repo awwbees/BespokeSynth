@@ -31,6 +31,7 @@
 class QwertyController : public INonstandardController
 {
 public:
+   static constexpr int kSaveStateRev = 1;
    QwertyController(MidiDeviceListener* listener);
    ~QwertyController();
 

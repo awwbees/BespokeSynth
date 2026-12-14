@@ -180,11 +180,6 @@ bool Curve::MouseScrolled(float x, float y, float scrollX, float scrollY, bool i
    return false;
 }
 
-namespace
-{
-   const int kSaveStateRev = 1;
-}
-
 void Curve::SaveState(FileStreamOut& out)
 {
    out << kSaveStateRev;

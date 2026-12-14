@@ -653,7 +653,6 @@ FloatSliderLFOControl* LFOPool::GetLFO(FloatSlider* owner)
 
 namespace
 {
-   const int kSaveStateRev = 6;
    const int kFixNonRevvedData = 999;
 }
 

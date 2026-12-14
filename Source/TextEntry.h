@@ -50,6 +50,7 @@ enum TextEntryType
 class TextEntry : public IUIControl, public IKeyboardFocusListener
 {
 public:
+   static constexpr int kSaveStateRev = 0;
    TextEntry(ITextEntryListener* owner, const char* name, int x, int y, int charWidth, char* var);
    TextEntry(ITextEntryListener* owner, const char* name, int x, int y, int charWidth, std::string* var);
    TextEntry(ITextEntryListener* owner, const char* name, int x, int y, int charWidth, int* var, int min, int max);

@@ -330,18 +330,13 @@ void Sample::CopyFrom(Sample* sample)
    mReadPath = sample->mReadPath;
 }
 
-namespace
-{
-   const int kSaveStateRev = 1;
-}
-
 void Sample::SaveState(FileStreamOut& out)
 {
    out << kSaveStateRev;
 
    out << mNumSamples;
    if (mNumSamples > 0)
-      mData.Save(out, mNumSamples);
+      mData.SaveState(out, mNumSamples);
    out << mNumBars;
    out << mLooping;
    out << mRate;
@@ -360,7 +355,7 @@ void Sample::LoadState(FileStreamIn& in)
    if (mNumSamples > 0)
    {
       int readLength;
-      mData.Load(in, readLength, ChannelBuffer::LoadMode::kSetBufferSize);
+      mData.LoadState(in, readLength, ChannelBuffer::LoadMode::kSetBufferSize);
       assert(readLength == mNumSamples);
       /*for (int ch=0; ch<mData.NumActiveChannels(); ++ch)
       {

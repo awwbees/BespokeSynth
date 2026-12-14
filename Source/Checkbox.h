@@ -34,6 +34,7 @@ class Checkbox;
 class Checkbox : public IUIControl, public IPulseReceiver
 {
 public:
+   static constexpr int kSaveStateRev = 0;
    Checkbox(IDrawableModule* owner, const char* label, int x, int y, bool* var);
    Checkbox(IDrawableModule* owner, const char* label, IUIControl* anchor, AnchorDirection anchorDirection, bool* var);
    void SetLabel(const char* label);

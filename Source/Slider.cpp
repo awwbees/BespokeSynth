@@ -878,14 +878,9 @@ void FloatSlider::OnTransportAdvanced(float amount)
    mRamp.Start(gTime, mSmoothTarget, gTime + (amount * TheTransport->MsPerBar() * (mSmooth * 300)));
 }
 
-namespace
-{
-   const int kFloatSliderSaveStateRev = 6;
-}
-
 void FloatSlider::SaveState(FileStreamOut& out)
 {
-   out << kFloatSliderSaveStateRev;
+   out << kSaveStateRev;
 
    out << (float)*mVar;
 
@@ -1382,14 +1377,9 @@ void IntSlider::TextEntryCancelled(TextEntry* entry)
    }
 }
 
-namespace
-{
-   const int kIntSliderSaveStateRev = 1;
-}
-
 void IntSlider::SaveState(FileStreamOut& out)
 {
-   out << kIntSliderSaveStateRev;
+   out << kSaveStateRev;
 
    out << (float)*mVar;
    out << mMin;
@@ -1400,7 +1390,7 @@ void IntSlider::LoadState(FileStreamIn& in, bool shouldSetValue)
 {
    int rev;
    in >> rev;
-   LoadStateValidate(rev <= kIntSliderSaveStateRev);
+   LoadStateValidate(rev <= kSaveStateRev);
 
    float var;
    in >> var;

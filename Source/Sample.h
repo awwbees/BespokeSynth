@@ -45,6 +45,7 @@ namespace juce
 class Sample : public juce::Timer
 {
 public:
+   static constexpr int kSaveStateRev = 1;
    enum class ReadType
    {
       Sync,

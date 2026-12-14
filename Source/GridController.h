@@ -71,6 +71,7 @@ public:
 class GridControlTarget : public IUIControl
 {
 public:
+   static constexpr int kSaveStateRev = 1;
    GridControlTarget(IGridControllerListener* owner, const char* name, int x, int y);
    virtual ~GridControlTarget() {}
 

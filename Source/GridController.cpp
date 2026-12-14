@@ -77,11 +77,6 @@ bool GridControlTarget::MouseMoved(float x, float y)
    return false;
 }
 
-namespace
-{
-   const int kSaveStateRev = 1;
-}
-
 void GridControlTarget::SaveState(FileStreamOut& out)
 {
    out << kSaveStateRev;

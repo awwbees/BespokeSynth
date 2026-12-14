@@ -1353,7 +1353,7 @@ void Looper::SaveState(FileStreamOut& out)
 
    out << mLoopLength;
    out << mBufferTempo;
-   mBuffer->Save(out, mLoopLength);
+   mBuffer->SaveState(out, mLoopLength);
 }
 
 void Looper::LoadState(FileStreamIn& in, int rev)
@@ -1368,6 +1368,6 @@ void Looper::LoadState(FileStreamIn& in, int rev)
    if (rev >= 1)
       in >> mBufferTempo;
    int readLength;
-   mBuffer->Load(in, readLength, ChannelBuffer::LoadMode::kAnyBufferSize);
+   mBuffer->LoadState(in, readLength, ChannelBuffer::LoadMode::kAnyBufferSize);
    assert(mLoopLength == readLength);
 }

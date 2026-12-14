@@ -31,6 +31,7 @@
 class DotGrid : public IUIControl
 {
 public:
+   static constexpr int kSaveStateRev = 0;
    static constexpr int kMaxCols = 128;
    static constexpr int kMaxRows = 128;
 

@@ -37,6 +37,7 @@ class FileStreamIn;
 class ADSR
 {
 public:
+   static constexpr int kSaveStateRev = 1;
    struct Stage
    {
       float target{ 0 };

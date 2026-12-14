@@ -643,11 +643,6 @@ EnumMap DropdownList::GetEnumMap()
    return ret;
 }
 
-namespace
-{
-   const int kSaveStateRev = 1;
-}
-
 void DropdownList::SaveState(FileStreamOut& out)
 {
    out << kSaveStateRev;

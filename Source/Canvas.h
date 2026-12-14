@@ -59,6 +59,7 @@ struct CanvasCoord
 class Canvas : public IUIControl
 {
 public:
+   static constexpr int kSaveStateRev = 3;
    enum HighlightEnd
    {
       kHighlightEnd_None,

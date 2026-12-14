@@ -104,6 +104,7 @@ enum class DropdownDisplayStyle
 class DropdownList : public IUIControl, public IPulseReceiver
 {
 public:
+   static constexpr int kSaveStateRev = 1;
    DropdownList(IDropdownListener* owner, const char* name, int x, int y, int* var, float width = -1);
    DropdownList(IDropdownListener* owner, const char* name, IUIControl* anchor, AnchorDirection anchorDirection, int* var, float width = -1);
    IDropdownListener* GetOwner() { return mOwner; }

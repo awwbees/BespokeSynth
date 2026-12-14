@@ -40,11 +40,6 @@ void MidiCapturerDummyController::SendMidi(const juce::MidiMessage& message)
    MidiDevice::SendMidiMessage(mListener, "midicapturer", message);
 }
 
-namespace
-{
-   const int kSaveStateRev = 1;
-}
-
 void MidiCapturerDummyController::SaveState(FileStreamOut& out)
 {
    out << kSaveStateRev;

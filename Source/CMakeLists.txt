@@ -830,6 +830,8 @@ target_sources(BespokeSynth PRIVATE
     SamplerGrid.h
     SaveStateLoader.cpp
     SaveStateLoader.h
+    SaveStateRevisions.cpp
+    SaveStateRevisions.h
     SaveTarget.cpp
     SaveTarget.h
     Scale.cpp

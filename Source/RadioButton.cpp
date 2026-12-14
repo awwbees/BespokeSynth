@@ -470,11 +470,6 @@ void RadioButton::CalcSliderVal()
    mLastSetValue = *mVar;
 }
 
-namespace
-{
-   const int kSaveStateRev = 0;
-}
-
 void RadioButton::SaveState(FileStreamOut& out)
 {
    out << kSaveStateRev;

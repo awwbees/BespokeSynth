@@ -392,11 +392,6 @@ int OscController::AddControl(std::string address, bool isFloat)
    return mapIndex;
 }
 
-namespace
-{
-   const int kSaveStateRev = 1;
-}
-
 void OscController::SaveState(FileStreamOut& out)
 {
    out << kSaveStateRev;

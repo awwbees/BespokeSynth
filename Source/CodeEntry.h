@@ -42,6 +42,7 @@ public:
 class CodeEntry : public IUIControl, public IKeyboardFocusListener
 {
 public:
+   static constexpr int kSaveStateRev = 0;
    CodeEntry(ICodeEntryListener* owner, const char* name, int x, int y, float w, float h);
    void OnKeyPressed(int key, bool isRepeat) override;
    void Render() override;

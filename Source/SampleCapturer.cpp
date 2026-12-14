@@ -300,7 +300,7 @@ void SampleCapturer::SaveState(FileStreamOut& out)
    IDrawableModule::SaveState(out);
 
    for (int i = 0; i < mSamples.size(); ++i)
-      mSamples[i].mBuffer.Save(out, mSamples[i].mBuffer.BufferSize());
+      mSamples[i].mBuffer.SaveState(out, mSamples[i].mBuffer.BufferSize());
 }
 
 void SampleCapturer::LoadState(FileStreamIn& in, int rev)
@@ -313,5 +313,5 @@ void SampleCapturer::LoadState(FileStreamIn& in, int rev)
 
    int readLength;
    for (int i = 0; i < mSamples.size(); ++i)
-      mSamples[i].mBuffer.Load(in, readLength, ChannelBuffer::LoadMode::kSetBufferSize);
+      mSamples[i].mBuffer.LoadState(in, readLength, ChannelBuffer::LoadMode::kSetBufferSize);
 }

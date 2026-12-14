@@ -222,11 +222,6 @@ bool ::ADSR::IsDone(double time) const
    return GetStage(time, dummy) == mNumStages;
 }
 
-namespace
-{
-   const int kSaveStateRev = 1;
-}
-
 void ::ADSR::SaveState(FileStreamOut& out)
 {
    out << kSaveStateRev;

@@ -351,11 +351,6 @@ Vec2i Monome::Rotate(int x, int y, int rotations)
    return ret;
 }
 
-namespace
-{
-   const int kSaveStateRev = 2;
-}
-
 void Monome::SaveState(FileStreamOut& out)
 {
    out << kSaveStateRev;
