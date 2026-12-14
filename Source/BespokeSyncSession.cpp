@@ -362,6 +362,18 @@ void BespokeSyncSession::Disconnect()
    StartListening();
 }
 
+//the size the resize corner sets, for modules that have one. a minimized module reports its
+//minimized size, so its size isn't tracked until it's expanded again
+bool BespokeSyncSession::GetSyncedSize(IDrawableModule* module, ofVec2f& size)
+{
+   if (!module->IsResizable() || module->Minimized())
+      return false;
+   float width, height;
+   module->GetModuleDimensions(width, height);
+   size.set(width, height);
+   return true;
+}
+
 void BespokeSyncSession::FinishJoin(const juce::MemoryBlock& fullSession)
 {
    ApplyFullSession(fullSession);
@@ -1341,6 +1353,7 @@ void BespokeSyncSession::Rebaseline(bool includeControls)
       record.mContainerPath = ContainerPath(module);
       record.mPosition = module->GetPosition(true);
       record.mMinimized = module->Minimized();
+      GetSyncedSize(module, record.mSize);
       known[module] = record;
       if (includeControls)
          BaselineModuleControls(module);
@@ -1546,6 +1559,7 @@ void BespokeSyncSession::ScanLocalChanges()
       record.mContainerPath = ContainerPath(module);
       record.mPosition = module->GetPosition(true);
       record.mMinimized = module->Minimized();
+      GetSyncedSize(module, record.mSize);
       mKnownModules[module] = record;
       BaselineModuleControls(module);
    }
@@ -1556,11 +1570,15 @@ void BespokeSyncSession::ScanLocalChanges()
       ModuleRecord& record = mKnownModules[module];
       ofVec2f pos = module->GetPosition(true);
       bool minimized = module->Minimized();
-      if (pos.x != record.mPosition.x || pos.y != record.mPosition.y || minimized != record.mMinimized)
+      ofVec2f size = record.mSize;
+      bool hasSize = GetSyncedSize(module, size);
+      bool resized = hasSize && (std::abs(size.x - record.mSize.x) > .5f || std::abs(size.y - record.mSize.y) > .5f);
+      if (pos.x != record.mPosition.x || pos.y != record.mPosition.y || minimized != record.mMinimized || resized)
       {
          record.mPosition = pos;
          record.mMinimized = minimized;
-         SendOp(MsgType::ModulePosition, Writer().Int(mMyPeerId).String(record.mPath).Float(pos.x).Float(pos.y).Bool(minimized).Finish(), "p:" + record.mPath);
+         record.mSize = size;
+         SendOp(MsgType::ModulePosition, Writer().Int(mMyPeerId).String(record.mPath).Float(pos.x).Float(pos.y).Bool(minimized).Bool(hasSize).Float(size.x).Float(size.y).Finish(), "p:" + record.mPath);
       }
    }
 
@@ -1699,17 +1717,27 @@ bool BespokeSyncSession::ApplyOp(MsgType type, const juce::MemoryBlock& payload,
             float x = reader.Float();
             float y = reader.Float();
             bool minimized = reader.Bool();
+            bool hasSize = reader.Bool();
+            float width = reader.Float();
+            float height = reader.Float();
             IDrawableModule* module = FindModuleQuiet(path);
             if (module != nullptr)
             {
                module->SetPosition(x, y);
                if (minimized != module->Minimized())
                   module->SetMinimized(minimized);
+               if (hasSize && module->IsResizable())
+               {
+                  //same as dragging the resize corner, see ModularSynth::MouseDragged()
+                  ofVec2f minimum = module->GetMinimumDimensions();
+                  module->Resize(MAX(width, minimum.x), MAX(height, minimum.y));
+               }
                auto it = mKnownModules.find(module);
                if (it != mKnownModules.end())
                {
                   it->second.mPosition = module->GetPosition(true);
                   it->second.mMinimized = minimized;
+                  GetSyncedSize(module, it->second.mSize);
                }
             }
             return true;
@@ -1905,6 +1933,7 @@ void BespokeSyncSession::ApplyModuleCreate(juce::MemoryBlock payload)
       record.mContainerPath = ContainerPath(addedModule);
       record.mPosition = addedModule->GetPosition(true);
       record.mMinimized = addedModule->Minimized();
+      GetSyncedSize(addedModule, record.mSize);
       mKnownModules[addedModule] = record;
       BaselineModuleControls(addedModule);
    }
